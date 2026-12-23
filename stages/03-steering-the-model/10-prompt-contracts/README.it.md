@@ -1,30 +1,30 @@
-[AI Engineer from scratch](../../../README.it.md) / [Governare il modello](../README.it.md)
+[AI Engineer from scratch](../../../README.it.md) / [Lavorare con gli LLM](../README.it.md)
 
-# Il prompt come contratto
+# Il prompt come un contratto
 
-Specifiche, esempi e casi limite: scrivere istruzioni che si possono testare.
+Requisiti, esempi e casi limite: come scrivere istruzioni che si possono testare.
 
 [English](README.md) · Italiano &nbsp;|&nbsp; 60 min &nbsp;|&nbsp; [Codice](lesson.py) &nbsp;|&nbsp; [Apri in Colab](https://colab.research.google.com/github/ggbifulco/ai-engineer-from-scratch/blob/main/stages/03-steering-the-model/10-prompt-contracts/lesson.ipynb) &nbsp;|&nbsp; [Leggila sul sito](https://futureintelligence.space/academy/paths/ai-engineer/prompt-contracts)
 
-## Perché ti serve
+## A cosa serve
 
-Un prompt scritto a tentativi funziona sull'esempio che avevi davanti. In produzione arrivano ticket vuoti, in tre lingue, con due richieste dentro. Trattare il prompt come un contratto significa dire cosa entra, cosa esce, e cosa succede quando la situazione non è prevista.
+Un prompt messo a punto per tentativi funziona sull'esempio che avevi davanti. Poi in produzione arrivano ticket vuoti, scritti in tre lingue o con due richieste nello stesso messaggio. Trattare il prompt come un contratto vuol dire mettere nero su bianco cosa entra, cosa esce e cosa fare quando succede qualcosa di imprevisto.
 
 ## Come funziona
 
-Un buon contratto ha cinque parti:
+Un buon contratto è fatto di cinque parti:
 
-1. **Scopo**: chi userà il risultato e per quale decisione.
-2. **Definizioni**: ogni etichetta con un criterio, non solo un nome.
-3. **Casi limite**: cosa fare se mancano dati, se ci sono due risposte, se la domanda è fuori ambito.
-4. **Formato**: struttura esatta dell'uscita.
-5. **Esempi**: pochi, scelti vicino ai confini.
+1. **Scopo**: chi userà il risultato e per decidere cosa.
+2. **Definizioni**: per ogni etichetta un criterio, non soltanto un nome.
+3. **Casi limite**: cosa fare se mancano i dati, se ci sono due risposte possibili o se la domanda è fuori tema.
+4. **Formato**: la struttura esatta dell'output.
+5. **Esempi**: pochi, scelti tra i casi più dubbi.
 
-I dati dell'utente vanno separati dalle istruzioni con delimitatori chiari. Spiegare il **perché** di una regola aiuta il modello a generalizzarla: "rispondi in due frasi, verrà letto al telefono" funziona meglio di "SII BREVE".
+I dati dell'utente vanno separati dalle istruzioni con delimitatori chiari. Spiega sempre anche il **perché** di una regola, così il modello riesce ad applicarla ai casi che non hai previsto: "rispondi in due frasi, il testo verrà letto al telefono" funziona meglio di "SII BREVE".
 
-## Costruiscilo
+## Scriviamo il codice
 
-Un piccolo banco di prova: contratto, casi e confronto tra versioni. `call_model` qui è un sostituto locale, così il codice gira ovunque. Sostituiscilo con la chiamata al tuo fornitore.
+Prepariamo un piccolo banco di prova con il contratto, i casi e il confronto tra due versioni. Qui `call_model` è una funzione locale che simula il modello, così il codice gira ovunque: sostituiscila con la chiamata al tuo provider.
 
 ```python
 from string import Template
@@ -70,7 +70,7 @@ for name, t in {"v1": V1, "v2": V2}.items():
     for f in failures: print("   ticket=%r wanted=%s got=%r" % f)
 ```
 
-Eseguilo: `python learn.py run 10`. Sulla CPU di un portatile stampa (i tempi cambiano):
+Per eseguirlo: `python learn.py run 10`. Su un portatile, senza GPU, l'output è questo (i tempi possono cambiare):
 
 ```text
 v1: 40%
@@ -82,55 +82,55 @@ v2: 100%
 
 ## In produzione
 
-Tieni i prompt nel repository, con versione e casi di prova accanto, e fai girare i casi a ogni modifica come fai con i test. Registra quale versione ha generato ogni risposta. Quando aggiorni il modello rilancia tutto: le istruzioni aggiunte per aggirare i difetti del modello precedente spesso peggiorano quello nuovo, quindi prova anche a toglierle.
+Tieni i prompt nel repository, versionati e con i loro casi di test, e rilancia i casi a ogni modifica come faresti con qualsiasi altro test. Per ogni risposta salva nei log la versione del prompt che l'ha generata. Quando aggiorni il modello rifai tutte le prove: spesso le istruzioni aggiunte per aggirare i difetti di quello vecchio peggiorano quello nuovo, quindi prova anche a toglierle.
 
-## Dove si rompe
+## Errori tipici
 
-- **Istruzioni in conflitto.** "Sii esaustivo" e "massimo due frasi" nello stesso prompt danno risultati casuali.
-- **Solo divieti.** "Non essere formale" lascia aperte mille alternative. Descrivi ciò che vuoi.
-- **Esempi tutti uguali.** Se quattro esempi su cinque hanno la stessa etichetta, il modello impara la frequenza.
+- **Istruzioni in conflitto.** Se nello stesso prompt scrivi "sii esaustivo" e "massimo due frasi", il risultato dipende dal caso.
+- **Solo divieti.** "Non essere formale" lascia aperte mille possibilità. Descrivi il risultato che vuoi.
+- **Esempi tutti uguali.** Se quattro esempi su cinque hanno la stessa etichetta, il modello tenderà a dare sempre quella.
 
-## Esercizio: Template che si rifiutano di mentire
+## Esercizio: Template che segnalano gli errori
 
-Una variabile mancante, o un testo utente che chiude il tuo tag `</document>`, cambia in silenzio ciò che chiedi al modello. Scrivi un renderer che fallisca rumorosamente e un confronto che elenchi le regressioni anche quando la media migliora.
+Basta una variabile mancante, o un testo dell'utente che chiude il tuo tag `</document>`, per cambiare quello che chiedi al modello senza che nessuno se ne accorga. Scrivi un renderer che in questi casi dia un errore chiaro e un confronto che elenchi le regressioni anche quando la media migliora.
 
-Completa [`exercise.py`](exercise.py), poi esegui dalla cartella principale del repository:
+Completa [`exercise.py`](exercise.py), poi lancia questo comando dalla cartella principale della repo:
 
 ```bash
 python learn.py check 10
 ```
 
-Sei bloccato? Leggi [`test_exercise.py`](test_exercise.py): mostra cosa deve fare ogni funzione. Quando hai finito, confronta con [`solution.py`](solution.py).
+Se ti blocchi, leggi [`test_exercise.py`](test_exercise.py): dai test si capisce che cosa deve fare ogni funzione. Quando hai finito, confronta il tuo codice con [`solution.py`](solution.py).
 
-## Prova tu
+## Tocca a te
 
-Prendi un prompt che usi davvero, raccogli 25 casi reali di cui 8 difficili, e scrivine una versione a contratto. **È fatto quando** la nuova versione migliora il punteggio e puoi indicare quale riga ha risolto quale errore.
+Prendi un prompt che usi davvero, raccogli 25 casi reali, di cui 8 difficili, e riscrivilo sotto forma di contratto. **Hai finito quando** la nuova versione ottiene un punteggio migliore e sai dire quale riga ha risolto quale errore.
 
-## Controlla di aver capito
+## Mettiti alla prova
 
-**1. Il modo più affidabile per migliorare un prompt è…**
+**1. Qual è il modo più affidabile per migliorare un prompt?**
 
-- **A.** misurarlo su un insieme fisso di casi
-- **B.** renderlo più lungo
-- **C.** scrivere le istruzioni in maiuscolo
+- **A.** Misurarlo su un insieme fisso di casi
+- **B.** Renderlo più lungo
+- **C.** Scrivere le istruzioni in maiuscolo
 
 <details>
 <summary>Risposta</summary>
 
-**A.** Senza misura, ogni modifica sistema il caso che hai davanti e ne rompe altri senza che te ne accorga.
+**A.** Se non misuri, ogni modifica sistema il caso che hai davanti e ne rompe altri senza che tu te ne accorga.
 
 </details>
 
 **2. Quali esempi conviene inserire?**
 
-- **A.** Quelli più facili
-- **B.** Quelli vicini ai confini tra una decisione e l'altra
+- **A.** I più facili
+- **B.** Quelli al confine tra una decisione e l'altra
 - **C.** Il maggior numero possibile
 
 <details>
 <summary>Risposta</summary>
 
-**B.** Gli esempi facili non aggiungono informazione, quelli di confine mostrano la regola.
+**B.** Gli esempi facili non aggiungono informazioni, quelli di confine fanno capire la regola.
 
 </details>
 
@@ -141,4 +141,4 @@ Prendi un prompt che usi davvero, raccogli 25 casi reali di cui 8 difficili, e s
 
 ---
 
-[← 9. Dalla distribuzione alla frase](../../02-inside-an-llm/09-sampling-decoding/README.it.md) &nbsp;·&nbsp; [11. Output strutturati che non si rompono →](../11-structured-outputs/README.it.md)
+[← 9. Dalle probabilità al testo: sampling e decoding](../../02-inside-an-llm/09-sampling-decoding/README.it.md) &nbsp;·&nbsp; [11. Output strutturati affidabili →](../11-structured-outputs/README.it.md)

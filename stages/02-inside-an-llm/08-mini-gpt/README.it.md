@@ -1,24 +1,24 @@
-[AI Engineer from scratch](../../../README.it.md) / [Dentro un LLM](../README.it.md)
+[AI Engineer from scratch](../../../README.it.md) / [Come funziona un LLM](../README.it.md)
 
 # Addestra un piccolo GPT
 
-Un transformer generativo completo in circa 60 righe, dai caratteri alle frasi.
+Un transformer generativo completo in circa 60 righe, dai singoli caratteri alle frasi.
 
 [English](README.md) · Italiano &nbsp;|&nbsp; 120 min &nbsp;|&nbsp; [Codice](lesson.py) &nbsp;|&nbsp; [Apri in Colab](https://colab.research.google.com/github/ggbifulco/ai-engineer-from-scratch/blob/main/stages/02-inside-an-llm/08-mini-gpt/lesson.ipynb) &nbsp;|&nbsp; [Leggila sul sito](https://futureintelligence.space/academy/paths/ai-engineer/mini-gpt)
 
-## Perché ti serve
+## A cosa serve
 
-Usare un LLM senza averne mai visto uno nascere lascia una zona d'ombra: non sai distinguere ciò che è nel modello da ciò che è nel prodotto attorno. Un GPT minuscolo ha la stessa struttura di uno enorme. Cambiano i dati, la scala e il lavoro di rifinitura.
+Se usi gli LLM senza averne mai visto uno da dentro, fai fatica a distinguere quello che fa il modello da quello che fa il prodotto che gli sta intorno. Un GPT minuscolo ha la stessa struttura di uno enorme: cambiano i dati, le dimensioni e tutto il lavoro di rifinitura.
 
 ## Come funziona
 
-Un GPT è una pila di blocchi identici. Ogni blocco fa due cose: **attenzione**, per scambiare informazioni tra le posizioni, e una **rete feed-forward**, per elaborare ogni posizione da sola. Prima di ciascuna c'è una normalizzazione, attorno a ciascuna una connessione residua.
+Un GPT è una serie di blocchi identici messi in fila. Ogni blocco ha due parti: l'**attention**, che fa passare informazioni da una posizione all'altra, e una **rete feed-forward**, che elabora ogni posizione per conto suo. Prima di ciascuna c'è una normalizzazione e intorno a ciascuna una residual connection.
 
-All'ingresso gli identificativi diventano vettori e si aggiunge la posizione. All'uscita un layer lineare produce un punteggio per ogni voce del vocabolario. La loss è la solita cross-entropy, con il testo spostato di uno.
+In input gli ID dei token diventano vettori, a cui si aggiunge la posizione. In output un layer lineare assegna un punteggio a ogni voce del vocabolario. La loss è la solita cross-entropy, calcolata sul testo spostato di una posizione.
 
-## Costruiscilo
+## Scriviamo il codice
 
-Un linguaggio artificiale semplicissimo ci permette di verificare in un minuto su CPU che il modello abbia imparato la regola: ogni oggetto ha il suo colore.
+Usiamo un linguaggio artificiale molto semplice, in cui ogni oggetto ha il suo colore. In un minuto di CPU possiamo verificare che il modello abbia davvero imparato la regola.
 
 ```python
 import torch, random
@@ -78,9 +78,9 @@ for obj in facts:
     print(repr(model.generate(f"the {obj} is ", 6)))
 ```
 
-La loss non arriva a zero: quale oggetto apre la frase successiva è davvero casuale. Quel residuo è entropia dei dati, non un difetto del modello.
+La loss non arriva a zero perché l'oggetto con cui inizia la frase successiva è davvero casuale. Quello che resta è l'entropia dei dati, non un difetto del modello.
 
-Eseguilo: `python learn.py run 8`. Sulla CPU di un portatile stampa (i tempi cambiano):
+Per eseguirlo: `python learn.py run 8`. Su un portatile, senza GPU, l'output è questo (i tempi possono cambiare):
 
 ```text
 0 3.087
@@ -95,33 +95,33 @@ Eseguilo: `python learn.py run 8`. Sulla CPU di un portatile stampa (i tempi cam
 
 ## In produzione
 
-Tra questo modello e un assistente ci sono tre passaggi: **pre-training** su enormi quantità di testo, **instruction tuning** su esempi di richieste e risposte, **allineamento** con preferenze umane o ricompense verificabili. Le architetture recenti cambiano dettagli (RMSNorm, RoPE, SwiGLU, esperti multipli) ma lo scheletro resta quello che hai appena scritto.
+Per passare da un modello così a un assistente servono tre fasi: il **pre-training** su enormi quantità di testo, l'**instruction tuning** su esempi di richieste e risposte, l'**allineamento** basato su preferenze umane o reward verificabili. Le architetture recenti cambiano alcuni dettagli (RMSNorm, RoPE, SwiGLU, mixture of experts), ma lo scheletro è quello che hai appena scritto.
 
-## Dove si rompe
+## Errori tipici
 
-- **Bersagli non spostati.** Se `y` è uguale a `x`, la loss va a zero in pochi passi e il modello ripete l'ultimo carattere.
-- **Contesto superato.** Oltre `T` posizioni gli embedding posizionali non esistono: bisogna tagliare, come fa `ids[:, -T:]`.
-- **Giudicare solo dalla loss.** Un modello che memorizza ha una loss splendida. Tieni da parte del testo mai visto.
+- **Target non spostati.** Se `y` è uguale a `x`, la loss va a zero in pochi step e il modello si limita a ripetere l'ultimo carattere.
+- **Contesto superato.** Oltre `T` posizioni gli embedding posizionali non esistono, quindi bisogna tagliare, come fa `ids[:, -T:]`.
+- **Guardare solo la loss di training.** Un modello che impara tutto a memoria ha una loss bellissima. Tieni sempre da parte del testo che non ha mai visto.
 
-## Esercizio: Bersagli, padding e una loss onesta
+## Esercizio: Target, padding e una loss corretta
 
-La maggior parte dei primi GPT che "imparano troppo in fretta" ha un errore di scorrimento: il modello vede il token che deve predire. Costruisci i batch, poi una loss che ignori il padding e faccia la media sui token, non sulle sequenze.
+Quando un GPT scritto da zero "impara troppo in fretta", quasi sempre c'è un errore di shift: il modello vede già il token che deve predire. Costruisci i batch, poi una loss che ignori il padding e faccia la media sui token, non sulle sequenze.
 
-Completa [`exercise.py`](exercise.py), poi esegui dalla cartella principale del repository:
+Completa [`exercise.py`](exercise.py), poi lancia questo comando dalla cartella principale della repo:
 
 ```bash
 python learn.py check 8
 ```
 
-Sei bloccato? Leggi [`test_exercise.py`](test_exercise.py): mostra cosa deve fare ogni funzione. Quando hai finito, confronta con [`solution.py`](solution.py).
+Se ti blocchi, leggi [`test_exercise.py`](test_exercise.py): dai test si capisce che cosa deve fare ogni funzione. Quando hai finito, confronta il tuo codice con [`solution.py`](solution.py).
 
-## Prova tu
+## Tocca a te
 
-Sostituisci i caratteri con il tuo BPE e addestra il modello sulle opere di un autore di pubblico dominio. **È fatto quando** la loss di validazione scende per almeno metà dell'addestramento e sai mostrare come cambia lo stile generato a 500, 2.000 e 5.000 passi.
+Al posto dei caratteri usa il tuo BPE e addestra il modello sulle opere di un autore di pubblico dominio. **Hai finito quando** la loss di validation scende per almeno metà del training e sai mostrare come cambia il testo generato dopo 500, 2.000 e 5.000 step.
 
-## Controlla di aver capito
+## Mettiti alla prova
 
-**1. Cosa predice un GPT durante l'addestramento?**
+**1. Che cosa predice un GPT durante il training?**
 
 - **A.** Solo l'ultimo token della sequenza
 - **B.** La classe del documento
@@ -130,11 +130,11 @@ Sostituisci i caratteri con il tuo BPE e addestra il modello sulle opere di un a
 <details>
 <summary>Risposta</summary>
 
-**C.** Una sequenza di 1.000 token fornisce 1.000 esempi in un solo passaggio.
+**C.** Una sequenza di 1.000 token vale 1.000 esempi in un solo forward.
 
 </details>
 
-**2. A cosa servono le connessioni residue?**
+**2. A cosa servono le residual connection?**
 
 - **A.** Danno al gradiente una strada diretta attraverso i layer
 - **B.** Riducono i parametri
@@ -154,4 +154,4 @@ Sostituisci i caratteri con il tuo BPE e addestra il modello sulle opere di un a
 
 ---
 
-[← 7. L'attenzione, un tensore alla volta](../07-attention/README.it.md) &nbsp;·&nbsp; [9. Dalla distribuzione alla frase →](../09-sampling-decoding/README.it.md)
+[← 7. L'attention, un tensore alla volta](../07-attention/README.it.md) &nbsp;·&nbsp; [9. Dalle probabilità al testo: sampling e decoding →](../09-sampling-decoding/README.it.md)

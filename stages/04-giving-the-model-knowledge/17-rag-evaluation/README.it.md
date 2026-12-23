@@ -1,33 +1,33 @@
-[AI Engineer from scratch](../../../README.it.md) / [Dare conoscenza al modello](../README.it.md)
+[AI Engineer from scratch](../../../README.it.md) / [RAG e ricerca nei documenti](../README.it.md)
 
-# Misurare un sistema RAG
+# Valutare un sistema RAG
 
-Recall, MRR e fedeltà: capire se ha sbagliato la ricerca o la generazione.
+Recall, MRR e faithfulness: come capire se l'errore sta nella ricerca o nella generazione.
 
 [English](README.md) · Italiano &nbsp;|&nbsp; 65 min &nbsp;|&nbsp; [Codice](lesson.py) &nbsp;|&nbsp; [Apri in Colab](https://colab.research.google.com/github/ggbifulco/ai-engineer-from-scratch/blob/main/stages/04-giving-the-model-knowledge/17-rag-evaluation/lesson.ipynb) &nbsp;|&nbsp; [Leggila sul sito](https://futureintelligence.space/academy/paths/ai-engineer/rag-evaluation)
 
-## Perché ti serve
+## A cosa serve
 
-"Mi sembra meglio" è il modo in cui i sistemi RAG peggiorano. Ogni modifica aggiusta la domanda che hai appena provato. Un piccolo insieme di domande annotate trasforma le discussioni in numeri e, soprattutto, dice **dove** intervenire.
+I sistemi RAG peggiorano a forza di "mi sembra meglio", perché ogni modifica sistema la domanda che hai appena provato. Bastano poche domande annotate per discutere di numeri invece che di impressioni e, soprattutto, per capire **dove** intervenire.
 
 ## Come funziona
 
-Valuta le due metà separatamente.
+Le due metà del sistema si valutano separatamente.
 
-**Ricerca**, senza chiamare alcun LLM:
-- *Recall a k*: il passaggio giusto è tra i primi k?
-- *MRR*: quanto in alto compare, in media? (`1 / posizione`)
+**Retrieval**, senza chiamare nessun LLM:
+- *Recall@k*: il passaggio giusto è tra i primi k risultati?
+- *MRR*: in media, quanto in alto compare? (`1 / posizione`)
 
 **Generazione**, dato il contesto:
-- *Fedeltà*: ogni affermazione è sostenuta dalle fonti?
-- *Correttezza*: coincide con la risposta attesa?
-- *Astensione*: tace quando deve?
+- *Faithfulness*: ogni affermazione è supportata dalle fonti?
+- *Correttezza*: la risposta coincide con quella attesa?
+- *Astensione*: il sistema tace quando deve?
 
-Combinandole, ogni errore finisce in una casella precisa: non recuperato, recuperato ma ignorato, inventato, astensione fuori luogo.
+Incrociando questi dati, ogni errore finisce in una categoria precisa: passaggio non recuperato, recuperato ma ignorato, risposta inventata, astensione ingiustificata.
 
-## Costruiscilo
+## Scriviamo il codice
 
-Metriche di ricerca, diagnosi degli errori e un intervallo di confidenza via bootstrap per non esultare troppo presto.
+Calcoliamo le metriche di retrieval, classifichiamo gli errori e aggiungiamo un intervallo di confidenza con il bootstrap, per non esultare troppo presto.
 
 ```python
 import random
@@ -67,7 +67,7 @@ print(f"correct  {sum(ok) / len(ok):.0%}  (95% interval {lo:.0%} to {hi:.0%}, n=
 print(Counter(map(diagnose, runs)).most_common())
 ```
 
-Eseguilo: `python learn.py run 17`. Sulla CPU di un portatile stampa (i tempi cambiano):
+Per eseguirlo: `python learn.py run 17`. Su un portatile, senza GPU, l'output è questo (i tempi possono cambiare):
 
 ```text
 recall@1 0.5
@@ -79,33 +79,33 @@ correct  33%  (95% interval 21% to 48%, n=48)
 
 ## In produzione
 
-Parti da 50 domande vere, prese dai log o dal supporto, e aggiungi ogni segnalazione degli utenti come nuovo caso. Le domande generate da un LLM a partire dai documenti sono comode ma troppo facili: usano le stesse parole del testo. Se usi un modello come giudice, verifica prima quanto è d'accordo con te su un campione etichettato a mano.
+Parti da 50 domande vere, prese dai log o dal supporto, e aggiungi un caso nuovo ogni volta che un utente segnala un problema. Le domande generate da un LLM a partire dai documenti sono comode, ma troppo facili, perché usano le stesse parole del testo. Se usi un modello come giudice, controlla prima quanto è d'accordo con te su un campione che hai etichettato a mano.
 
-## Dove si rompe
+## Errori tipici
 
-- **Ottimizzare sul test.** Dopo venti iterazioni sulle stesse domande misuri la tua memoria. Tieni una parte nascosta.
-- **Una sola media.** Un 85% complessivo può nascondere un 20% sulle domande in una certa lingua.
-- **Passaggi equivalenti non annotati.** La risposta era in due documenti e tu ne accetti uno solo.
+- **Ottimizzare sul test set.** Dopo venti iterazioni sulle stesse domande hai imparato a memoria il test. Tieni da parte alcune domande e usale solo alla fine.
+- **Guardare solo la media.** Un 85% complessivo può nascondere un 20% sulle domande in una certa lingua.
+- **Passaggi equivalenti non annotati.** La risposta si trovava in due documenti, ma tu ne accetti solo uno.
 
-## Esercizio: nDCG e il costo del silenzio
+## Esercizio: nDCG e astensione
 
-Il recall dice se il passaggio giusto è stato trovato, non se era primo o quinto. Implementa l'nDCG per rilevanza graduata, poi misura l'astensione: un sistema che risponde sempre e uno che non risponde mai sono entrambi inutili.
+La recall ti dice se il passaggio giusto è stato trovato, non se era primo o quinto. Implementa l'nDCG con rilevanza a più livelli, poi misura l'astensione: un sistema che risponde sempre e uno che non risponde mai sono ugualmente inutili.
 
-Completa [`exercise.py`](exercise.py), poi esegui dalla cartella principale del repository:
+Completa [`exercise.py`](exercise.py), poi lancia questo comando dalla cartella principale della repo:
 
 ```bash
 python learn.py check 17
 ```
 
-Sei bloccato? Leggi [`test_exercise.py`](test_exercise.py): mostra cosa deve fare ogni funzione. Quando hai finito, confronta con [`solution.py`](solution.py).
+Se ti blocchi, leggi [`test_exercise.py`](test_exercise.py): dai test si capisce che cosa deve fare ogni funzione. Quando hai finito, confronta il tuo codice con [`solution.py`](solution.py).
 
-## Prova tu
+## Tocca a te
 
-Applica la diagnosi al tuo RAG. **È fatto quando** hai la distribuzione degli errori per categoria, correggi solo la più numerosa e dimostri il miglioramento con un intervallo di confidenza.
+Applica questa analisi al tuo RAG. **Hai finito quando** conosci la distribuzione degli errori per categoria, hai corretto solo la più frequente e hai dimostrato il miglioramento con un intervallo di confidenza.
 
-## Controlla di aver capito
+## Mettiti alla prova
 
-**1. Recall a 5 alta, risposte sbagliate. Dove guardi?**
+**1. La recall@5 è alta ma le risposte sono sbagliate. Dove guardi?**
 
 - **A.** Alla generazione e all'ordine del contesto
 - **B.** Al modello di embedding
@@ -114,20 +114,20 @@ Applica la diagnosi al tuo RAG. **È fatto quando** hai la distribuzione degli e
 <details>
 <summary>Risposta</summary>
 
-**A.** Il passaggio giusto c'era: è stato ignorato o interpretato male.
+**A.** Il passaggio giusto c'era: il modello l'ha ignorato o l'ha interpretato male.
 
 </details>
 
 **2. Hai 30 domande di test e passi dal 70% al 77%. È un miglioramento?**
 
-- **A.** Sì, sicuramente
+- **A.** Sì, di sicuro
 - **B.** No, è un peggioramento
 - **C.** Non si può dire: sono due domande di differenza
 
 <details>
 <summary>Risposta</summary>
 
-**C.** Con pochi casi l'intervallo di incertezza è più largo del guadagno.
+**C.** Con così pochi casi l'intervallo di confidenza è più ampio del miglioramento.
 
 </details>
 
@@ -138,4 +138,4 @@ Applica la diagnosi al tuo RAG. **È fatto quando** hai la distribuzione degli e
 
 ---
 
-[← 16. RAG con citazioni e il coraggio di dire 'non lo so'](../16-rag-pipeline/README.it.md) &nbsp;·&nbsp; [18. Il ciclo di un agente →](../../05-agents-that-act/18-agent-loop/README.it.md)
+[← 16. Un RAG che cita le fonti e sa dire "non lo so"](../16-rag-pipeline/README.it.md) &nbsp;·&nbsp; [18. Come funziona un agente →](../../05-agents-that-act/18-agent-loop/README.it.md)

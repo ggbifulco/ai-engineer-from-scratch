@@ -1,27 +1,27 @@
-[AI Engineer from scratch](../../../README.it.md) / [Governare il modello](../README.it.md)
+[AI Engineer from scratch](../../../README.it.md) / [Lavorare con gli LLM](../README.it.md)
 
-# Progettare il contesto
+# Context engineering: cosa dare al modello
 
-Un budget finito di token: cosa mettere, in quale ordine, cosa lasciare fuori.
+I token a disposizione sono limitati: cosa inserire, in che ordine e cosa lasciare fuori.
 
 [English](README.md) · Italiano &nbsp;|&nbsp; 60 min &nbsp;|&nbsp; [Codice](lesson.py) &nbsp;|&nbsp; [Apri in Colab](https://colab.research.google.com/github/ggbifulco/ai-engineer-from-scratch/blob/main/stages/03-steering-the-model/12-context-engineering/lesson.ipynb) &nbsp;|&nbsp; [Leggila sul sito](https://futureintelligence.space/academy/paths/ai-engineer/context-engineering)
 
-## Perché ti serve
+## A cosa serve
 
-Il modello sa solo due cose: ciò che ha imparato in addestramento e ciò che gli metti davanti adesso. Quando un'applicazione sbaglia, molto spesso l'informazione giusta non era nel contesto, oppure c'era ma sepolta sotto trenta pagine irrilevanti.
+Il modello conosce solo due cose: quello che ha imparato durante il training e quello che gli passi in quel momento. Quando un'applicazione sbaglia, molto spesso l'informazione giusta non era nel contesto, oppure c'era ma in mezzo a trenta pagine che non c'entravano nulla.
 
 ## Come funziona
 
-Considera il contesto un budget da distribuire tra voci in concorrenza: istruzioni, strumenti, documenti recuperati, cronologia, domanda, spazio per la risposta. Quattro mosse per gestirlo:
+Pensa al contesto come a un budget da dividere tra istruzioni, tool, documenti recuperati, cronologia, domanda e spazio per la risposta. Per gestirlo hai quattro leve:
 
-- **Selezionare**: solo ciò che serve a questa richiesta.
-- **Ordinare**: parti stabili in testa per la cache, domanda in fondo vicino alla risposta.
-- **Comprimere**: riassumere la cronologia vecchia conservando decisioni, vincoli e numeri.
-- **Spostare fuori**: salvare risultati voluminosi su file e lasciare nel contesto solo un riferimento.
+- **Selezionare**: inserisci solo quello che serve per questa richiesta.
+- **Ordinare**: metti all'inizio le parti stabili, così sfrutti la cache, e la domanda in fondo, vicino alla risposta.
+- **Comprimere**: riassumi la cronologia più vecchia, ma conserva decisioni, vincoli e numeri.
+- **Spostare fuori**: salva su file i risultati voluminosi e lascia nel contesto solo un riferimento.
 
-## Costruiscilo
+## Scriviamo il codice
 
-Un assemblatore di contesto con priorità e budget. Le parti obbligatorie entrano sempre, le altre finché c'è posto, e ogni esclusione viene registrata.
+Scriviamo una funzione che compone il contesto in base a priorità e budget. Le parti obbligatorie entrano sempre, le altre finché c'è spazio, e ogni esclusione viene registrata.
 
 ```python
 from dataclasses import dataclass
@@ -59,7 +59,7 @@ print("dropped:", dropped, "| tokens left:", left)
 print("order  :", [line.strip("<>") for line in prompt.splitlines() if line.startswith("<") and "/" not in line])
 ```
 
-Eseguilo: `python learn.py run 12`. Sulla CPU di un portatile stampa (i tempi cambiano):
+Per eseguirlo: `python learn.py run 12`. Su un portatile, senza GPU, l'output è questo (i tempi possono cambiare):
 
 ```text
 dropped: ['doc_3'] | tokens left: 97
@@ -68,55 +68,55 @@ order  : ['instructions', 'doc_1', 'doc_2', 'history_summary', 'question']
 
 ## In produzione
 
-Registra il contesto esatto inviato a ogni chiamata, non solo la risposta: è il primo posto in cui guardare quando qualcosa va storto. Per le conversazioni lunghe riassumi a soglia, per esempio al 70% del budget, e conserva gli ultimi scambi parola per parola. Verifica il riassunto con domande su fatti specifici: i dettagli numerici sono i primi a sparire.
+Salva nei log il contesto esatto di ogni chiamata, non soltanto la risposta: quando qualcosa va storto è la prima cosa da guardare. Nelle conversazioni lunghe fai un riassunto al superamento di una soglia, per esempio il 70% del budget, e tieni gli ultimi messaggi parola per parola. Poi verifica il riassunto con qualche domanda su fatti precisi, perché i numeri sono i primi a perdersi.
 
-## Dove si rompe
+## Errori tipici
 
-- **Fonti in contraddizione.** Due versioni della stessa policy nel contesto e il modello ne sceglie una a caso. Metti data e precedenza.
-- **Residui di tentativi falliti.** Un errore lasciato nella cronologia influenza tutte le risposte successive.
-- **Troppi strumenti.** Ogni definizione occupa token e aumenta la probabilità di scegliere quello sbagliato.
+- **Fonti che si contraddicono.** Se nel contesto ci sono due versioni della stessa policy, il modello ne sceglie una a caso. Indica la data e quale delle due prevale.
+- **Tentativi falliti rimasti nella cronologia.** Un errore che resta lì condiziona tutte le risposte successive.
+- **Troppi tool.** Ogni definizione occupa token e aumenta la probabilità che il modello scelga quello sbagliato.
 
-## Esercizio: Compattare una conversazione
+## Esercizio: Riassumere una conversazione troppo lunga
 
-Le conversazioni lunghe non ci stanno per sempre. Comprimi la parte centrale conservando ciò che conta: il messaggio di sistema, gli ultimi turni e i risultati degli strumenti insieme alla chiamata che li ha prodotti, perché molte API rifiutano un risultato orfano.
+Prima o poi una conversazione lunga non entra più nel contesto. Comprimi la parte centrale e conserva quello che conta: il system prompt, gli ultimi turni e i risultati dei tool insieme alle chiamate che li hanno prodotti. Molte API, infatti, rifiutano un risultato senza la sua chiamata.
 
-Completa [`exercise.py`](exercise.py), poi esegui dalla cartella principale del repository:
+Completa [`exercise.py`](exercise.py), poi lancia questo comando dalla cartella principale della repo:
 
 ```bash
 python learn.py check 12
 ```
 
-Sei bloccato? Leggi [`test_exercise.py`](test_exercise.py): mostra cosa deve fare ogni funzione. Quando hai finito, confronta con [`solution.py`](solution.py).
+Se ti blocchi, leggi [`test_exercise.py`](test_exercise.py): dai test si capisce che cosa deve fare ogni funzione. Quando hai finito, confronta il tuo codice con [`solution.py`](solution.py).
 
-## Prova tu
+## Tocca a te
 
-Su un'applicazione LLM, tua o di esempio, togli una parte del contesto alla volta e rimisura la qualità su 20 casi. **È fatto quando** hai una tabella "parte, token, effetto sul punteggio" e hai eliminato almeno una parte inutile.
+Prendi un'applicazione LLM, tua o di esempio, togli una parte del contesto alla volta e misura di nuovo la qualità su 20 casi. **Hai finito quando** hai una tabella che riporta, per ogni parte, i token e l'effetto sul punteggio, e hai eliminato almeno una parte inutile.
 
-## Controlla di aver capito
+## Mettiti alla prova
 
-**1. La finestra è di un milione di token. Conviene riempirla?**
+**1. La finestra di contesto è di un milione di token. Conviene riempirla?**
 
-- **A.** No: costo e latenza crescono e l'attenzione si disperde
-- **B.** Sì, più contesto è sempre meglio
+- **A.** No: costi e latenza crescono e il modello si disperde
+- **B.** Sì, più contesto c'è meglio è
 - **C.** Sì, ma solo con testo in inglese
 
 <details>
 <summary>Risposta</summary>
 
-**A.** Il limite tecnico non è il punto di lavoro ottimale.
+**A.** Che una cosa sia possibile non vuol dire che convenga.
 
 </details>
 
-**2. Perché mettere in testa le parti che non cambiano?**
+**2. Perché le parti che non cambiano vanno messe all'inizio?**
 
-- **A.** Il modello legge solo l'inizio
-- **B.** Per leggibilità
-- **C.** Per sfruttare la cache dei prefissi
+- **A.** Perché il modello legge solo l'inizio
+- **B.** Per una questione di leggibilità
+- **C.** Per sfruttare il prompt caching
 
 <details>
 <summary>Risposta</summary>
 
-**C.** La cache riusa solo il prefisso identico: una data in cima la invalida a ogni richiesta.
+**C.** La cache funziona solo se il prefisso è identico: basta una data in cima per invalidarla a ogni richiesta.
 
 </details>
 
@@ -127,4 +127,4 @@ Su un'applicazione LLM, tua o di esempio, togli una parte del contesto alla volt
 
 ---
 
-[← 11. Output strutturati che non si rompono](../11-structured-outputs/README.it.md) &nbsp;·&nbsp; [13. Costo e latenza: fare i conti prima →](../13-llm-cost-latency/README.it.md)
+[← 11. Output strutturati affidabili](../11-structured-outputs/README.it.md) &nbsp;·&nbsp; [13. Costi e latenza degli LLM →](../13-llm-cost-latency/README.it.md)

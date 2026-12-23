@@ -1,24 +1,24 @@
-[AI Engineer from scratch](../../../README.it.md) / [Agenti che agiscono](../README.it.md)
+[AI Engineer from scratch](../../../README.it.md) / [Agenti AI](../README.it.md)
 
-# Il ciclo di un agente
+# Come funziona un agente
 
-Osserva, decidi, agisci, fermati: un agente completo in un file.
+Osserva, decide, agisce e sa quando fermarsi: un agente completo in un solo file.
 
 [English](README.md) · Italiano &nbsp;|&nbsp; 75 min &nbsp;|&nbsp; [Codice](lesson.py) &nbsp;|&nbsp; [Apri in Colab](https://colab.research.google.com/github/ggbifulco/ai-engineer-from-scratch/blob/main/stages/05-agents-that-act/18-agent-loop/lesson.ipynb) &nbsp;|&nbsp; [Leggila sul sito](https://futureintelligence.space/academy/paths/ai-engineer/agent-loop)
 
-## Perché ti serve
+## A cosa serve
 
-Sotto ogni framework per agenti c'è un ciclo `while` di poche righe. Vederlo nudo aiuta a decidere quando serve un agente e quando basta una funzione, e a capire dove si infilano costi, blocchi e comportamenti strani.
+Sotto ogni framework per agenti c'è un ciclo `while` di poche righe. Se lo guardi senza tutto il resto intorno, capisci quando ti serve davvero un agente e quando basta una funzione, e anche da dove arrivano i costi, i blocchi e i comportamenti strani.
 
 ## Come funziona
 
-A ogni giro il modello riceve la cronologia e l'elenco degli strumenti. Può rispondere, e allora il ciclo finisce, oppure chiedere di usare uno strumento. Il tuo codice lo esegue e aggiunge il risultato alla cronologia. Il modello **non esegue nulla**: propone, tu disponi.
+A ogni iterazione il modello riceve la cronologia e l'elenco dei tool. Può dare la risposta finale, e allora il loop termina, oppure chiedere di usare un tool. In quel caso il tuo codice lo esegue e aggiunge il risultato alla cronologia. Il modello **non esegue niente**: si limita a proporre, chi agisce è il tuo codice.
 
-Tre limiti rendono il ciclo sicuro: numero massimo di passi, budget di spesa, rilevamento delle ripetizioni. Ogni uscita deve avere un motivo registrato.
+Per rendere sicuro il loop servono tre limiti: un numero massimo di passi, un budget di spesa e un controllo sulle ripetizioni. Ogni volta che l'agente si ferma, il motivo deve finire nei log.
 
-## Costruiscilo
+## Scriviamo il codice
 
-Il ciclo completo. Il modello è simulato da un copione che comprende un errore da cui riprendersi e, nel secondo caso, un blocco.
+Scriviamo il loop completo. Il modello è simulato con una sequenza di risposte già pronte: nel primo caso c'è un errore da cui riprendersi, nel secondo l'agente resta bloccato.
 
 ```python
 import json
@@ -72,7 +72,7 @@ stuck = run_agent("...", lambda m, t: {"tool": "get_order", "args": {"order_id":
 print(stuck.stopped, "after", len(stuck.trace), "calls")
 ```
 
-Eseguilo: `python learn.py run 18`. Sulla CPU di un portatile stampa (i tempi cambiano):
+Per eseguirlo: `python learn.py run 18`. Su un portatile, senza GPU, l'output è questo (i tempi possono cambiare):
 
 ```text
    ('get_order', {'order_id': '#8812'}, "ERROR: no order '#8812'. Ids are 4 digits, e.g. '8812'")
@@ -83,55 +83,55 @@ loop detected after 2 calls
 
 ## In produzione
 
-Usa la chiamata a strumenti nativa del fornitore, che valida gli argomenti e supporta chiamate parallele. Salva lo stato dopo ogni passo, così un riavvio non ricomincia da capo. Per le azioni irreversibili (pagamenti, invii, cancellazioni) separa **proporre** da **confermare** e metti una persona nel mezzo.
+Usa il tool calling nativo del provider, che valida gli argomenti e supporta le chiamate parallele. Salva lo stato dopo ogni passo, così un riavvio non ti costringe a ricominciare da capo. Per le azioni irreversibili, come pagamenti, invii e cancellazioni, tieni separate la **proposta** e la **conferma**, e in mezzo metti una persona.
 
-## Dove si rompe
+## Errori tipici
 
-- **Successo dichiarato, non avvenuto.** "Ho inviato l'email" senza alcuna chiamata nel registro. Verifica l'effetto, non la frase.
-- **Errori che si sommano.** Dieci passi affidabili al 95% danno un compito riuscito nel 60% dei casi. Meno passi, più controlli.
-- **Azioni ripetute dopo un riavvio.** Senza chiavi di idempotenza il cliente viene rimborsato due volte.
+- **Successo dichiarato ma mai avvenuto.** L'agente scrive "Ho inviato l'email", ma nei log non c'è nessuna chiamata. Verifica che l'azione sia avvenuta, non fidarti della frase.
+- **Errori che si accumulano.** Con dieci passi affidabili al 95%, il task riesce solo nel 60% dei casi. Meno passi fai e più controlli metti, meglio è.
+- **Azioni ripetute dopo un riavvio.** Senza chiavi di idempotenza, il cliente viene rimborsato due volte.
 
-## Esercizio: Un ciclo che sa quando fermarsi
+## Esercizio: Un agent loop che sa quando fermarsi
 
-Scrivi il cuore di un agente. Deve sopravvivere a strumenti che falliscono o non esistono, accorgersi quando il modello ripete la stessa chiamata, e dire sempre **perché** si è fermato.
+Scrivi il cuore di un agente. Deve gestire i tool che falliscono o che non esistono, accorgersi quando il modello ripete la stessa chiamata e dire sempre **perché** si è fermato.
 
-Completa [`exercise.py`](exercise.py), poi esegui dalla cartella principale del repository:
+Completa [`exercise.py`](exercise.py), poi lancia questo comando dalla cartella principale della repo:
 
 ```bash
 python learn.py check 18
 ```
 
-Sei bloccato? Leggi [`test_exercise.py`](test_exercise.py): mostra cosa deve fare ogni funzione. Quando hai finito, confronta con [`solution.py`](solution.py).
+Se ti blocchi, leggi [`test_exercise.py`](test_exercise.py): dai test si capisce che cosa deve fare ogni funzione. Quando hai finito, confronta il tuo codice con [`solution.py`](solution.py).
 
-## Prova tu
+## Tocca a te
 
-Collega il ciclo a un modello vero con tre strumenti, uno dei quali fallisce a caso una volta su quattro. **È fatto quando** completa 18 compiti su 20 e ogni fallimento ha un motivo di arresto leggibile.
+Collega il loop a un modello vero e dagli tre tool, uno dei quali deve fallire a caso una volta su quattro. **Hai finito quando** l'agente completa 18 task su 20 e per ogni fallimento si capisce subito perché si è fermato.
 
-## Controlla di aver capito
+## Mettiti alla prova
 
-**1. Il compito ha sempre gli stessi tre passaggi. Ti serve un agente?**
+**1. Il task è sempre composto dagli stessi tre passaggi. Ti serve un agente?**
 
 - **A.** Sì, sempre
-- **B.** Solo con un modello grande
-- **C.** No: una sequenza fissa è più economica e prevedibile
+- **B.** Solo se usi un modello grande
+- **C.** No: una sequenza fissa costa meno ed è più prevedibile
 
 <details>
 <summary>Risposta</summary>
 
-**C.** Un agente serve quando il percorso non è noto in anticipo.
+**C.** Un agente serve quando non sai in anticipo quali passi andranno fatti.
 
 </details>
 
-**2. Uno strumento solleva un'eccezione. Cosa fa il ciclo?**
+**2. Un tool solleva un'eccezione. Cosa deve fare il loop?**
 
-- **A.** Restituisce l'errore al modello come osservazione
-- **B.** Termina il programma
-- **C.** Riprova in silenzio all'infinito
+- **A.** Restituire l'errore al modello come risultato del tool
+- **B.** Terminare il programma
+- **C.** Riprovare all'infinito senza dire nulla
 
 <details>
 <summary>Risposta</summary>
 
-**A.** Un messaggio d'errore chiaro è informazione: il modello può correggere gli argomenti.
+**A.** Un messaggio di errore chiaro è un'informazione utile: il modello può correggere gli argomenti.
 
 </details>
 
@@ -142,4 +142,4 @@ Collega il ciclo a un modello vero con tre strumenti, uno dei quali fallisce a c
 
 ---
 
-[← 17. Misurare un sistema RAG](../../04-giving-the-model-knowledge/17-rag-evaluation/README.it.md) &nbsp;·&nbsp; [19. Progettare strumenti per un modello →](../19-tool-design/README.it.md)
+[← 17. Valutare un sistema RAG](../../04-giving-the-model-knowledge/17-rag-evaluation/README.it.md) &nbsp;·&nbsp; [19. Progettare i tool per un agente →](../19-tool-design/README.it.md)

@@ -1,26 +1,26 @@
-[AI Engineer from scratch](../../../README.it.md) / [Governare il modello](../README.it.md)
+[AI Engineer from scratch](../../../README.it.md) / [Lavorare con gli LLM](../README.it.md)
 
-# Output strutturati che non si rompono
+# Output strutturati affidabili
 
-Schema, validazione e riparazione: dal testo libero a dati di cui fidarsi.
+Schema, validazione e correzione automatica: come ottenere dal testo libero dati di cui ti puoi fidare.
 
 [English](README.md) · Italiano &nbsp;|&nbsp; 65 min &nbsp;|&nbsp; [Codice](lesson.py) &nbsp;|&nbsp; [Apri in Colab](https://colab.research.google.com/github/ggbifulco/ai-engineer-from-scratch/blob/main/stages/03-steering-the-model/11-structured-outputs/lesson.ipynb) &nbsp;|&nbsp; [Leggila sul sito](https://futureintelligence.space/academy/paths/ai-engineer/structured-outputs)
 
-## Perché ti serve
+## A cosa serve
 
-Appena l'uscita di un modello finisce in un database o in un'altra funzione, "quasi sempre JSON valido" non basta. Servono due garanzie separate: che la forma sia giusta e che il contenuto abbia senso.
+Quando l'output di un modello finisce in un database o in un'altra funzione, un JSON valido "quasi sempre" non basta più. Ti servono due garanzie distinte: che il formato sia corretto e che il contenuto abbia senso.
 
 ## Come funziona
 
-- **Forma.** Molte API accettano uno schema e vincolano la generazione: a ogni passo i token che violerebbero lo schema vengono esclusi. Il risultato è valido per costruzione.
-- **Significato.** Regole che lo schema non sa esprimere: le righe sommano al totale, la scadenza viene dopo l'emissione, il codice esiste nel tuo catalogo.
-- **Riparazione.** Se una regola fallisce, rimanda al modello l'errore preciso. Un tentativo o due, poi il caso passa a una persona.
+- **Formato.** Molte API accettano uno schema e vincolano la generazione: a ogni passo vengono esclusi i token che lo violerebbero, quindi il risultato è valido per forza.
+- **Contenuto.** Ci sono regole che uno schema non può esprimere: le righe devono sommare al totale, la scadenza deve venire dopo l'emissione, il codice deve esistere nel tuo catalogo.
+- **Correzione.** Se una regola non è rispettata, rimanda al modello l'errore esatto. Dopo uno o due tentativi il caso passa a una persona.
 
-L'ordine dei campi conta: il modello scrive da sinistra a destra. Mettere le evidenze prima della conclusione lo costringe a cercarle prima di decidere.
+Conta anche l'ordine dei campi, perché il modello scrive da sinistra a destra. Se metti gli elementi di prova prima della conclusione, lo costringi a cercarli prima di decidere.
 
-## Costruiscilo
+## Scriviamo il codice
 
-Estrazione di una fattura con schema, regola aritmetica e ciclo di riparazione. Le risposte del modello sono simulate, compreso un errore realistico al primo giro.
+Estraiamo i dati di una fattura usando uno schema, una regola aritmetica e un ciclo di correzione. Le risposte del modello sono simulate e la prima contiene un errore realistico.
 
 ```python
 import json
@@ -68,9 +68,9 @@ invoice, tries = extract("Hosting 80.00 / Support 20.00 / Total 100.00 / 2 March
 print("accepted after", tries, "attempts:", [l.description for l in invoice.lines], invoice.total)
 ```
 
-La prima risposta era JSON perfetto. A fermarla è stata la regola sul totale, che ha fatto emergere una riga dimenticata.
+La prima risposta era un JSON perfetto. A bloccarla è stata la regola sul totale, che ha fatto emergere una riga dimenticata.
 
-Eseguilo: `python learn.py run 11`. Sulla CPU di un portatile stampa (i tempi cambiano):
+Per eseguirlo: `python learn.py run 11`. Su un portatile, senza GPU, l'output è questo (i tempi possono cambiare):
 
 ```text
 attempt 1 rejected: Value error, lines add up to 80.00, total says 100.00
@@ -79,55 +79,55 @@ accepted after 2 attempts: ['Hosting', 'Support'] 100.00
 
 ## In produzione
 
-Misura la **percentuale di riparazioni**: se sale, qualcosa è cambiato nei documenti o nel modello. Usa la modalità strutturata nativa del fornitore quando esiste, ma non togliere la validazione. Per gli importi usa stringhe e `Decimal`, mai float.
+Tieni d'occhio la **percentuale di correzioni**: se sale, è cambiato qualcosa nei documenti o nel modello. Se il tuo provider offre gli output strutturati nativi usali, ma non eliminare la validazione. Per gli importi usa stringhe e `Decimal`, mai i float.
 
-## Dove si rompe
+## Errori tipici
 
-- **Risposta troncata.** Al limite di token il JSON finisce a metà. Controlla il motivo di arresto prima di fare il parsing.
-- **Enum senza "altro".** Il modello è costretto a scegliere una categoria sbagliata.
-- **Riparazioni infinite.** Senza un tetto, un documento illeggibile diventa una fattura salata.
+- **Risposta troncata.** Se il modello raggiunge il limite di token, il JSON si interrompe a metà. Controlla lo stop reason prima di fare il parsing.
+- **Enum senza "altro".** Se la categoria giusta non c'è, il modello è obbligato a sceglierne una sbagliata.
+- **Tentativi senza limite.** Se non metti un tetto, un documento illeggibile può costarti una fortuna.
 
-## Esercizio: Dal testo disordinato ai dati validati
+## Esercizio: Dal testo libero ai dati validati
 
-Non tutti i modelli supportano l'output vincolato. Estrai l'oggetto JSON da una risposta chiacchierona, senza farti ingannare dalle graffe dentro le stringhe, poi scrivi il ciclo che rimanda al modello l'**errore** invece di riprovare alla cieca.
+Non tutti i modelli supportano gli output strutturati. Estrai l'oggetto JSON da una risposta piena di testo superfluo, senza farti ingannare dalle parentesi graffe dentro le stringhe. Poi scrivi un loop che rimandi al modello l'**errore**, invece di riprovare alla cieca.
 
-Completa [`exercise.py`](exercise.py), poi esegui dalla cartella principale del repository:
+Completa [`exercise.py`](exercise.py), poi lancia questo comando dalla cartella principale della repo:
 
 ```bash
 python learn.py check 11
 ```
 
-Sei bloccato? Leggi [`test_exercise.py`](test_exercise.py): mostra cosa deve fare ogni funzione. Quando hai finito, confronta con [`solution.py`](solution.py).
+Se ti blocchi, leggi [`test_exercise.py`](test_exercise.py): dai test si capisce che cosa deve fare ogni funzione. Quando hai finito, confronta il tuo codice con [`solution.py`](solution.py).
 
-## Prova tu
+## Tocca a te
 
-Costruisci un estrattore per un tipo di documento che ricevi davvero, con almeno tre regole di significato. **È fatto quando** su 20 documenti hai zero errori non segnalati: ogni risultato è corretto oppure finisce in revisione.
+Costruisci un estrattore per un tipo di documento che ricevi davvero, con almeno tre regole sul contenuto. **Hai finito quando**, su 20 documenti, nessun errore passa inosservato: ogni risultato è corretto oppure finisce in revisione.
 
-## Controlla di aver capito
+## Mettiti alla prova
 
-**1. La decodifica vincolata da uno schema garantisce…**
+**1. Che cosa garantisce la generazione vincolata a uno schema?**
 
-- **A.** che i valori siano corretti
-- **B.** che la forma sia valida
-- **C.** entrambe le cose
+- **A.** Che i valori siano corretti
+- **B.** Che il formato sia valido
+- **C.** Tutte e due le cose
 
 <details>
 <summary>Risposta</summary>
 
-**B.** Un totale sbagliato in un JSON perfetto resta sbagliato: serve validare il significato.
+**B.** Un totale sbagliato dentro un JSON perfetto resta sbagliato: bisogna validare anche il contenuto.
 
 </details>
 
-**2. Un campo può mancare nel documento. Come lo modelli?**
+**2. Un campo può mancare nel documento. Come lo definisci nello schema?**
 
-- **A.** Obbligatorio, così il modello si impegna
-- **B.** Lo ometti dallo schema
-- **C.** Annullabile, con istruzione esplicita di usare null
+- **A.** Obbligatorio, così il modello si impegna a trovarlo
+- **B.** Lo escludi dallo schema
+- **C.** Nullable, con l'istruzione esplicita di usare null
 
 <details>
 <summary>Risposta</summary>
 
-**C.** Un campo obbligatorio senza via d'uscita spinge il modello a inventare.
+**C.** Se il campo è obbligatorio e il dato non c'è, il modello è portato a inventarselo.
 
 </details>
 
@@ -138,4 +138,4 @@ Costruisci un estrattore per un tipo di documento che ricevi davvero, con almeno
 
 ---
 
-[← 10. Il prompt come contratto](../10-prompt-contracts/README.it.md) &nbsp;·&nbsp; [12. Progettare il contesto →](../12-context-engineering/README.it.md)
+[← 10. Il prompt come un contratto](../10-prompt-contracts/README.it.md) &nbsp;·&nbsp; [12. Context engineering: cosa dare al modello →](../12-context-engineering/README.it.md)

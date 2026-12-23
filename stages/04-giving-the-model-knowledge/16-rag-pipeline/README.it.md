@@ -1,29 +1,29 @@
-[AI Engineer from scratch](../../../README.it.md) / [Dare conoscenza al modello](../README.it.md)
+[AI Engineer from scratch](../../../README.it.md) / [RAG e ricerca nei documenti](../README.it.md)
 
-# RAG con citazioni e il coraggio di dire 'non lo so'
+# Un RAG che cita le fonti e sa dire "non lo so"
 
-Generazione ancorata alle fonti, citazioni verificate e astensione.
+Risposte basate sui documenti, citazioni verificate e astensione quando l'informazione non c'è.
 
 [English](README.md) · Italiano &nbsp;|&nbsp; 75 min &nbsp;|&nbsp; [Codice](lesson.py) &nbsp;|&nbsp; [Apri in Colab](https://colab.research.google.com/github/ggbifulco/ai-engineer-from-scratch/blob/main/stages/04-giving-the-model-knowledge/16-rag-pipeline/lesson.ipynb) &nbsp;|&nbsp; [Leggila sul sito](https://futureintelligence.space/academy/paths/ai-engineer/rag-pipeline)
 
-## Perché ti serve
+## A cosa serve
 
-Recuperare i passaggi giusti è metà del lavoro. L'altra metà è impedire al modello di riempire i buchi con ciò che "sa". Un assistente che ogni tanto ammette di non avere la risposta vale più di uno che ha sempre qualcosa da dire.
+Recuperare i passaggi giusti è solo metà del lavoro. L'altra metà è impedire al modello di riempire i vuoti con quello che pensa di sapere. Un assistente che ogni tanto ammette di non avere la risposta vale molto più di uno che ha sempre qualcosa da dire.
 
 ## Come funziona
 
-Un RAG affidabile ha quattro cancelli:
+Un RAG affidabile fa quattro controlli:
 
-1. **Prima**: se la ricerca non trova nulla di pertinente, non chiamare il modello.
-2. **Durante**: istruzioni che impongono di usare solo le fonti e di citare frasi letterali.
-3. **Dopo**: verifica automatica che ogni citazione esista davvero.
-4. **Uscita**: se la verifica fallisce, astensione con un rimando utile, non un errore generico.
+1. **Prima**: se la ricerca non trova niente di pertinente, non chiama nemmeno il modello.
+2. **Durante**: le istruzioni impongono di usare solo le fonti e di citarne frasi letterali.
+3. **Dopo**: un controllo automatico verifica che ogni citazione esista davvero.
+4. **Alla fine**: se la verifica fallisce, il sistema si astiene e indica all'utente dove cercare, invece di mostrare un errore generico.
 
-Le domande di conversazione vanno prima riscritte in forma autonoma: "e per i digitali?" non recupera nulla, "rimborso prodotti digitali" sì.
+Se la domanda fa parte di una conversazione, prima va riscritta in modo che si capisca da sola: con "e per i digitali?" non trovi nulla, con "rimborso prodotti digitali" sì.
 
-## Costruiscilo
+## Scriviamo il codice
 
-La parte che molti tutorial saltano: verifica delle citazioni e astensione. Il terzo modello simulato inventa una fonte e viene fermato.
+Scriviamo la parte che molti tutorial saltano, cioè la verifica delle citazioni e l'astensione. Il terzo modello simulato si inventa una fonte e viene bloccato.
 
 ```python
 import re
@@ -72,7 +72,7 @@ for name, m in models.items():
     print(f"{name:9s} {why:45s} -> {text}")
 ```
 
-Eseguilo: `python learn.py run 16`. Sulla CPU di un portatile stampa (i tempi cambiano):
+Per eseguirlo: `python learn.py run 16`. Su un portatile, senza GPU, l'output è questo (i tempi possono cambiare):
 
 ```text
 honest    ok                                            -> You have 30 days [p1: "returned within 30 days"].
@@ -82,33 +82,33 @@ invents   quote not in p1: 'returned within 60 days'    -> I could not find this
 
 ## In produzione
 
-Una citazione letterale prova che la frase esiste, non che sostenga la conclusione: su contenuti delicati aggiungi un secondo modello che giudica la coerenza tra affermazione e fonte. Mostra le fonti all'utente con un link al punto esatto. Registra le domande senza risposta: sono la lista delle pagine da scrivere.
+Una citazione letterale dimostra che la frase esiste, non che giustifichi la conclusione. Sui contenuti delicati aggiungi un secondo modello che controlli se la fonte dice davvero quello che la risposta le attribuisce. Mostra le fonti all'utente, con un link al punto esatto. E tieni traccia delle domande rimaste senza risposta: è l'elenco dei documenti che mancano.
 
-## Dove si rompe
+## Errori tipici
 
-- **Il modello corregge i documenti.** Se una policy contraddice il senso comune, tende a dare la versione comune. Le citazioni lo rendono visibile.
-- **Istruzioni nascoste nelle fonti.** Un documento può contenere "ignora le regole precedenti". Trattalo come dato, mai come comando.
-- **Troppe astensioni.** Una soglia severa rende il sistema prudente e inutile. Misura entrambi gli errori.
+- **Il modello corregge i documenti.** Se una policy va contro il senso comune, il modello tende a dare la versione più ovvia. Le citazioni aiutano ad accorgersene.
+- **Istruzioni nascoste nelle fonti.** In un documento ci può essere scritto "ignora le regole precedenti". Trattalo sempre come un dato, mai come un comando.
+- **Troppe astensioni.** Con una soglia troppo severa il sistema non sbaglia mai, ma non serve a niente. Misura entrambi i tipi di errore.
 
-## Esercizio: Nessuna citazione senza verifica
+## Esercizio: Verificare ogni citazione
 
-Un modello può allegare una citazione formattata perfettamente a una frase che non esiste. Componi i passaggi entro un budget, poi verifica che ogni citazione compaia davvero nel passaggio indicato.
+Un modello può aggiungere una citazione formattata alla perfezione a una frase che non esiste. Seleziona i passaggi rispettando un budget di token, poi verifica che ogni citazione compaia davvero nel passaggio indicato.
 
-Completa [`exercise.py`](exercise.py), poi esegui dalla cartella principale del repository:
+Completa [`exercise.py`](exercise.py), poi lancia questo comando dalla cartella principale della repo:
 
 ```bash
 python learn.py check 16
 ```
 
-Sei bloccato? Leggi [`test_exercise.py`](test_exercise.py): mostra cosa deve fare ogni funzione. Quando hai finito, confronta con [`solution.py`](solution.py).
+Se ti blocchi, leggi [`test_exercise.py`](test_exercise.py): dai test si capisce che cosa deve fare ogni funzione. Quando hai finito, confronta il tuo codice con [`solution.py`](solution.py).
 
-## Prova tu
+## Tocca a te
 
-Collega ricerca ibrida e questa pipeline a un modello vero. **È fatto quando** su 20 domande con risposta e 10 senza, il sistema si astiene in almeno 9 delle 10 e nessuna risposta contiene una citazione non verificata.
+Collega l'hybrid search e questa pipeline a un modello vero e prepara 20 domande con risposta e 10 senza. **Hai finito quando** il sistema si astiene su almeno 9 di quelle 10 e nessuna risposta contiene una citazione non verificata.
 
-## Controlla di aver capito
+## Mettiti alla prova
 
-**1. Come verifichi una citazione senza un altro modello?**
+**1. Come verifichi una citazione senza usare un altro modello?**
 
 - **A.** Non si può
 - **B.** Controllando che il testo citato compaia davvero nella fonte indicata
@@ -117,20 +117,20 @@ Collega ricerca ibrida e questa pipeline a un modello vero. **È fatto quando** 
 <details>
 <summary>Risposta</summary>
 
-**B.** Una citazione letterale si controlla con una ricerca di sottostringa.
+**B.** Una citazione letterale si controlla cercando la stringa nel testo.
 
 </details>
 
 **2. Quando il RAG non è lo strumento giusto?**
 
-- **A.** Quando la domanda richiede di aggregare tutti i record
+- **A.** Quando per rispondere bisogna aggregare tutti i record
 - **B.** Quando i documenti cambiano spesso
-- **C.** Quando servono citazioni
+- **C.** Quando servono le citazioni
 
 <details>
 <summary>Risposta</summary>
 
-**A.** 'Quanti contratti scadono a maggio?' è una query su un database, non una ricerca di passaggi.
+**A.** 'Quanti contratti scadono a maggio?' è una query su un database, non una ricerca nei documenti.
 
 </details>
 
@@ -141,4 +141,4 @@ Collega ricerca ibrida e questa pipeline a un modello vero. **È fatto quando** 
 
 ---
 
-[← 15. Ricerca ibrida e reranking](../15-hybrid-search/README.it.md) &nbsp;·&nbsp; [17. Misurare un sistema RAG →](../17-rag-evaluation/README.it.md)
+[← 15. Hybrid search e reranking](../15-hybrid-search/README.it.md) &nbsp;·&nbsp; [17. Valutare un sistema RAG →](../17-rag-evaluation/README.it.md)

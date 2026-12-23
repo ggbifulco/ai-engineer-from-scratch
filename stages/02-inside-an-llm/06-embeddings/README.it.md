@@ -1,24 +1,24 @@
-[AI Engineer from scratch](../../../README.it.md) / [Dentro un LLM](../README.it.md)
+[AI Engineer from scratch](../../../README.it.md) / [Come funziona un LLM](../README.it.md)
 
-# Embedding: il significato come posizione
+# Embedding: rappresentare il significato con i vettori
 
-Dal contesto ai vettori, dalla similarità alla ricerca semantica.
+Come si ricavano dal contesto, come si confrontano e come si usano per la ricerca semantica.
 
 [English](README.md) · Italiano &nbsp;|&nbsp; 80 min &nbsp;|&nbsp; [Codice](lesson.py) &nbsp;|&nbsp; [Apri in Colab](https://colab.research.google.com/github/ggbifulco/ai-engineer-from-scratch/blob/main/stages/02-inside-an-llm/06-embeddings/lesson.ipynb) &nbsp;|&nbsp; [Leggila sul sito](https://futureintelligence.space/academy/paths/ai-engineer/embeddings)
 
-## Perché ti serve
+## A cosa serve
 
-Un computer vede "auto" e "macchina" come due stringhe senza nulla in comune. Un embedding le mette vicine in uno spazio, e da quel momento "cercare per significato", raggruppare ticket simili o trovare duplicati diventano problemi di geometria.
+Per un computer "auto" e "macchina" sono due stringhe che non hanno niente in comune. Un embedding le mette vicine nello stesso spazio, e a quel punto cercare per significato, raggruppare ticket simili o trovare duplicati diventano problemi di geometria.
 
 ## Come funziona
 
-Il principio è semplice: parole usate negli stessi contesti hanno significati simili. Puoi arrivarci contando chi compare accanto a chi e comprimendo la tabella, oppure addestrando una rete a prevedere il contesto. I modelli moderni per frasi aggiungono un addestramento **contrastivo**: coppie con lo stesso significato vengono avvicinate, tutte le altre del batch allontanate.
+L'idea di partenza è che le parole usate negli stessi contesti abbiano significati simili. Puoi arrivarci contando quali parole compaiono vicine e comprimendo la tabella che ne esce, oppure addestrando una rete a prevedere il contesto. I modelli di oggi, pensati per frasi intere, aggiungono un training **contrastivo**, che avvicina le coppie con lo stesso significato e allontana tutte le altre del batch.
 
-Per confrontare due vettori si usa quasi sempre la similarità coseno. Il valore assoluto non dice molto, conta l'ordinamento: 0,62 può essere un'ottima corrispondenza per un modello e una pessima per un altro.
+Per confrontare due vettori si usa quasi sempre la cosine similarity. Non guardare troppo il valore assoluto, guarda l'ordine dei risultati: 0,62 può essere un'ottima corrispondenza per un modello e una pessima per un altro.
 
-## Costruiscilo
+## Scriviamo il codice
 
-Embedding da zero con conteggi, PMI (quanto due parole compaiono insieme più del caso) e SVD.
+Costruiamo gli embedding da zero con i conteggi, la PMI (che misura quanto due parole compaiono insieme più spesso di quanto farebbero per caso) e la SVD.
 
 ```python
 import numpy as np, random
@@ -57,7 +57,7 @@ print("car ->", nearest("car", 2))
 assert {w for w, _ in nearest("cat", 2)} == {"dog", "horse"}
 ```
 
-Eseguilo: `python learn.py run 6`. Sulla CPU di un portatile stampa (i tempi cambiano):
+Per eseguirlo: `python learn.py run 6`. Su un portatile, senza GPU, l'output è questo (i tempi possono cambiare):
 
 ```text
 cat -> [('dog', 0.99), ('horse', 0.98)]
@@ -66,55 +66,55 @@ car -> [('van', 1.0), ('truck', 1.0)]
 
 ## In produzione
 
-Nessuno addestra embedding da zero per un prodotto: si parte da un modello già pronto e si valuta **sui propri dati**. Bastano 50 coppie domanda → documento corretto per scegliere tra tre modelli meglio di qualsiasi classifica pubblica. Controlla anche lingua supportata, lunghezza massima in ingresso e prefissi richiesti: alcuni modelli vogliono istruzioni diverse per domande e documenti.
+Per un prodotto nessuno addestra embedding da zero: si prende un modello già pronto e lo si valuta **sui propri dati**. Con 50 coppie formate da una domanda e dal documento giusto scegli tra tre modelli meglio di quanto faresti con qualsiasi classifica pubblica. Controlla anche le lingue supportate, la lunghezza massima dell'input e i prefissi richiesti, perché alcuni modelli vogliono istruzioni diverse per le domande e per i documenti.
 
-## Dove si rompe
+## Errori tipici
 
-- **Testo troncato in silenzio.** Oltre la lunghezza massima il resto viene ignorato, senza avvisi.
-- **Codici e nomi propri.** "Errore E-4071" è quasi invisibile a un embedding. Per quello serve la ricerca lessicale.
-- **Soglie fisse.** Una soglia di 0,8 copiata da un tutorial non significa nulla per il tuo modello.
+- **Testo troncato senza avviso.** Tutto quello che supera la lunghezza massima viene ignorato, e nessuno te lo dice.
+- **Codici e nomi propri.** Un embedding coglie poco o nulla di "Errore E-4071". In questi casi serve la ricerca per parole chiave.
+- **Soglie copiate.** Uno 0,8 preso da un tutorial non vuol dire niente per il tuo modello.
 
-## Esercizio: Una ricerca che non si ripete
+## Esercizio: Una ricerca senza risultati ripetuti
 
-La ricerca per coseno restituisce spesso cinque copie della stessa risposta. Scrivi la ricerca, poi riordinala con la *maximal marginal relevance*: a ogni passo scegli l'elemento rilevante **e** diverso da quelli già scelti.
+La ricerca per cosine similarity restituisce spesso cinque copie della stessa risposta. Scrivi la ricerca, poi riordina i risultati con la *maximal marginal relevance*: a ogni passo scegli un elemento rilevante **e** diverso da quelli già scelti.
 
-Completa [`exercise.py`](exercise.py), poi esegui dalla cartella principale del repository:
+Completa [`exercise.py`](exercise.py), poi lancia questo comando dalla cartella principale della repo:
 
 ```bash
 python learn.py check 6
 ```
 
-Sei bloccato? Leggi [`test_exercise.py`](test_exercise.py): mostra cosa deve fare ogni funzione. Quando hai finito, confronta con [`solution.py`](solution.py).
+Se ti blocchi, leggi [`test_exercise.py`](test_exercise.py): dai test si capisce che cosa deve fare ogni funzione. Quando hai finito, confronta il tuo codice con [`solution.py`](solution.py).
 
-## Prova tu
+## Tocca a te
 
-Raccogli 100 domande frequenti di un sito che conosci e costruisci una ricerca semantica con un modello open. **È fatto quando** hai 30 domande riformulate con la risposta attesa e sai dire in quante la risposta giusta è tra le prime tre.
+Raccogli 100 FAQ da un sito che conosci e costruisci una ricerca semantica con un modello open. **Hai finito quando** hai 30 domande riformulate, ognuna con la risposta attesa, e sai dire in quanti casi quella giusta è tra le prime tre.
 
-## Controlla di aver capito
+## Mettiti alla prova
 
 **1. Hai cambiato modello di embedding. Cosa fai con i vettori già indicizzati?**
 
-- **A.** Li tieni: lo spazio è universale
+- **A.** Li tieni, tanto lo spazio è universale
 - **B.** Li normalizzi
 - **C.** Li ricalcoli tutti
 
 <details>
 <summary>Risposta</summary>
 
-**C.** Ogni modello ha il proprio spazio: confrontare vettori di modelli diversi non ha senso.
+**C.** Ogni modello ha il suo spazio, quindi confrontare vettori di modelli diversi non ha senso.
 
 </details>
 
 **2. Perché 'aumentare il prezzo' e 'ridurre il prezzo' risultano spesso vicini?**
 
-- **A.** Compaiono in contesti simili
-- **B.** Hanno la stessa lunghezza
-- **C.** È un bug del database
+- **A.** Perché compaiono in contesti simili
+- **B.** Perché hanno la stessa lunghezza
+- **C.** Per un bug del database
 
 <details>
 <summary>Risposta</summary>
 
-**A.** Gli embedding catturano l'argomento meglio della polarità. Per distinguerle serve un reranker o una regola.
+**A.** Gli embedding colgono bene l'argomento, meno bene il verso della frase. Per distinguerle serve un reranker o una regola.
 
 </details>
 
@@ -125,4 +125,4 @@ Raccogli 100 domande frequenti di un sito che conosci e costruisci una ricerca s
 
 ---
 
-[← 5. Tokenizzazione: costruisci un BPE](../05-tokenization-bpe/README.it.md) &nbsp;·&nbsp; [7. L'attenzione, un tensore alla volta →](../07-attention/README.it.md)
+[← 5. Tokenizzazione: scrivi il tuo BPE](../05-tokenization-bpe/README.it.md) &nbsp;·&nbsp; [7. L'attention, un tensore alla volta →](../07-attention/README.it.md)

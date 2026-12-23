@@ -1,24 +1,24 @@
-[AI Engineer from scratch](../../../README.it.md) / [Agenti che agiscono](../README.it.md)
+[AI Engineer from scratch](../../../README.it.md) / [Agenti AI](../README.it.md)
 
-# Un server MCP dal protocollo in su
+# Scrivere un server MCP a partire dal protocollo
 
 JSON-RPC, discovery e chiamate senza sessione, secondo la specifica 2026-07-28.
 
 [English](README.md) · Italiano &nbsp;|&nbsp; 80 min &nbsp;|&nbsp; [Codice](lesson.py) &nbsp;|&nbsp; [Apri in Colab](https://colab.research.google.com/github/ggbifulco/ai-engineer-from-scratch/blob/main/stages/05-agents-that-act/20-mcp-server/lesson.ipynb) &nbsp;|&nbsp; [Leggila sul sito](https://futureintelligence.space/academy/paths/ai-engineer/mcp-server)
 
-## Perché ti serve
+## A cosa serve
 
-Senza uno standard, collegare 5 applicazioni a 10 sistemi richiede 50 integrazioni. Il Model Context Protocol le riduce a 15: ogni sistema espone un server, ogni applicazione parla la stessa lingua. Scriverne uno a mano, una volta, ti permette di leggere i log quando l'SDK non basta.
+Senza uno standard, per collegare 5 applicazioni a 10 sistemi servono 50 integrazioni. Con il Model Context Protocol ne bastano 15, perché ogni sistema espone un server e tutte le applicazioni parlano la stessa lingua. Se ne scrivi uno a mano, saprai leggere i log quando l'SDK non basta più.
 
 ## Come funziona
 
-MCP è JSON-RPC 2.0 su due trasporti: `stdio` per i processi locali e HTTP per i server remoti. Un server può offrire **strumenti** (azioni scelte dal modello), **risorse** (dati da leggere) e **prompt** (modelli scelti dall'utente).
+MCP si basa su JSON-RPC 2.0 e ha due modalità di trasporto: `stdio` per i processi locali e HTTP per i server remoti. Un server può mettere a disposizione **tool** (azioni scelte dal modello), **resource** (dati da leggere) e **prompt** (template scelti dall'utente).
 
-Dalla revisione 2026-07-28 il protocollo è **senza stato**. Non esistono più `initialize` e l'identificativo di sessione: ogni richiesta porta in `_meta` la versione del protocollo e le capacità del client. `server/discover` è il metodo, obbligatorio per i server, con cui un client può chiedere versioni e capacità. Molti tutorial online descrivono ancora il vecchio handshake: controlla sempre a quale revisione si riferiscono.
+Dalla revisione 2026-07-28 il protocollo è **stateless**. `initialize` e l'ID di sessione non esistono più: ogni richiesta riporta in `_meta` la versione del protocollo e le capability del client. Con `server/discover`, un metodo che tutti i server devono implementare, il client può chiedere versioni e capability supportate. Molti tutorial online descrivono ancora il vecchio handshake, quindi controlla sempre a quale revisione si riferiscono.
 
-## Costruiscilo
+## Scriviamo il codice
 
-Un server minimo per uso didattico. La funzione `handle` riceve un messaggio e ne restituisce uno: facile da testare e indipendente dal trasporto.
+Scriviamo un server minimale, a scopo didattico. La funzione `handle` riceve un messaggio e ne restituisce uno: è facile da testare e non dipende dal trasporto.
 
 ```python
 import json, sys
@@ -77,9 +77,9 @@ print(request("tools/call", name="search_notes", arguments={})["result"]["isErro
 print(request("tools/list", version="2024-11-05")["error"])
 ```
 
-Nota i due tipi di errore. Un metodo sconosciuto è un errore di **protocollo**. Un argomento sbagliato è un risultato con `isError`, che il modello può leggere e correggere.
+Nota la differenza tra i due tipi di errore. Un metodo sconosciuto è un errore di **protocollo**, mentre un argomento sbagliato produce un risultato con `isError`, che il modello può leggere e correggere.
 
-Eseguilo: `python learn.py run 20`. Sulla CPU di un portatile stampa (i tempi cambiano):
+Per eseguirlo: `python learn.py run 20`. Su un portatile, senza GPU, l'output è questo (i tempi possono cambiare):
 
 ```text
 ['2026-07-28']
@@ -90,37 +90,37 @@ True
 
 ## In produzione
 
-Per un server vero usa l'SDK ufficiale: gestisce trasporti, versioni e compatibilità con i client precedenti. Il tuo lavoro è un altro: autenticazione OAuth, permessi per utente, limiti di frequenza, registro di ogni chiamata. Restituisci gli strumenti sempre nello stesso ordine, così i client possono sfruttare la cache del prompt.
+Per un server vero usa l'SDK ufficiale, che gestisce trasporto, versioni e compatibilità con i client più vecchi. A te resta il lavoro che conta: autenticazione OAuth, permessi per utente, rate limit e log di ogni chiamata. Restituisci i tool sempre nello stesso ordine, così i client possono sfruttare il prompt caching.
 
-## Dove si rompe
+## Errori tipici
 
-- **Un `print` di debug su stdout** corrompe il protocollo in modalità stdio. Usa stderr.
-- **Fidarsi dei server altrui.** Le descrizioni degli strumenti finiscono nel contesto del modello: un server malevolo può nasconderci istruzioni.
-- **Inoltrare il token dell'utente** a servizi terzi. Ogni token vale per un solo destinatario.
+- **Un `print` di debug su stdout.** In modalità stdio corrompe il protocollo: scrivi su stderr.
+- **Fidarsi dei server di altri.** Le descrizioni dei tool finiscono nel contesto del modello e un server malevolo può nasconderci dentro delle istruzioni.
+- **Inoltrare il token dell'utente** a servizi di terze parti. Ogni token deve valere per un solo destinatario.
 
-## Esercizio: Lo strato JSON-RPC sotto MCP
+## Esercizio: Il livello JSON-RPC di un server MCP
 
-I messaggi MCP sono JSON-RPC 2.0. Scrivi il dispatcher che ogni server nasconde: codici d'errore standard, notifiche senza risposta, e la distinzione fra un errore di **protocollo** e uno **strumento** fallito, che il modello deve poter leggere.
+I messaggi MCP sono in formato JSON-RPC 2.0. Scrivi il dispatcher che sta dentro ogni server: codici di errore standard, notifiche senza risposta e la distinzione tra un errore di **protocollo** e un **tool** che fallisce, perché in quel caso il modello deve poter leggere che cosa è successo.
 
-Completa [`exercise.py`](exercise.py), poi esegui dalla cartella principale del repository:
+Completa [`exercise.py`](exercise.py), poi lancia questo comando dalla cartella principale della repo:
 
 ```bash
 python learn.py check 20
 ```
 
-Sei bloccato? Leggi [`test_exercise.py`](test_exercise.py): mostra cosa deve fare ogni funzione. Quando hai finito, confronta con [`solution.py`](solution.py).
+Se ti blocchi, leggi [`test_exercise.py`](test_exercise.py): dai test si capisce che cosa deve fare ogni funzione. Quando hai finito, confronta il tuo codice con [`solution.py`](solution.py).
 
-## Prova tu
+## Tocca a te
 
-Con l'SDK ufficiale esponi un servizio che usi: tre strumenti, di cui uno che scrive e richiede conferma. **È fatto quando** funziona in due client diversi e hai test sia per gli errori di protocollo sia per quelli dello strumento.
+Con l'SDK ufficiale esponi un servizio che usi davvero, attraverso tre tool: almeno uno deve scrivere dati e chiedere conferma. **Hai finito quando** il server funziona in due client diversi e hai i test sia per gli errori di protocollo sia per quelli dei tool.
 
-## Controlla di aver capito
+## Mettiti alla prova
 
 **1. Cosa è cambiato con la revisione 2026-07-28?**
 
 - **A.** Il protocollo non usa più JSON
-- **B.** Sono spariti handshake e sessione: ogni richiesta porta versione e capacità
-- **C.** Gli strumenti sono stati rimossi
+- **B.** Handshake e sessione non esistono più: ogni richiesta contiene versione e capability
+- **C.** I tool sono stati eliminati
 
 <details>
 <summary>Risposta</summary>
@@ -129,16 +129,16 @@ Con l'SDK ufficiale esponi un servizio che usi: tre strumenti, di cui uno che sc
 
 </details>
 
-**2. Come conservi uno stato tra due chiamate?**
+**2. Come mantieni uno stato tra due chiamate?**
 
-- **A.** Restituendo un identificativo che il modello ripassa come argomento
-- **B.** In una variabile globale
+- **A.** Restituendo un ID che il modello ripassa come argomento
+- **B.** Con una variabile globale
 - **C.** Non è possibile
 
 <details>
 <summary>Risposta</summary>
 
-**A.** Lo stato diventa esplicito: `basket_id` è un argomento come gli altri.
+**A.** Lo stato diventa esplicito: `basket_id` è un argomento come tutti gli altri.
 
 </details>
 
@@ -149,4 +149,4 @@ Con l'SDK ufficiale esponi un servizio che usi: tre strumenti, di cui uno che sc
 
 ---
 
-[← 19. Progettare strumenti per un modello](../19-tool-design/README.it.md) &nbsp;·&nbsp; [21. Stato, memoria e ripresa →](../21-agent-state-memory/README.it.md)
+[← 19. Progettare i tool per un agente](../19-tool-design/README.it.md) &nbsp;·&nbsp; [21. Stato e memoria di un agente →](../21-agent-state-memory/README.it.md)

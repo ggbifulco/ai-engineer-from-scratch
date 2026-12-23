@@ -1,28 +1,28 @@
-[AI Engineer from scratch](../../../README.it.md) / [Produzione](../README.it.md)
+[AI Engineer from scratch](../../../README.it.md) / [In produzione](../README.it.md)
 
-# Valutare applicazioni LLM
+# Valutare le applicazioni LLM
 
-Controlli in codice, giudici calibrati e confronti che reggono.
+Controlli in codice, giudici calibrati e confronti di cui ti puoi fidare.
 
 [English](README.md) · Italiano &nbsp;|&nbsp; 75 min &nbsp;|&nbsp; [Codice](lesson.py) &nbsp;|&nbsp; [Apri in Colab](https://colab.research.google.com/github/ggbifulco/ai-engineer-from-scratch/blob/main/stages/06-production/23-llm-evals/lesson.ipynb) &nbsp;|&nbsp; [Leggila sul sito](https://futureintelligence.space/academy/paths/ai-engineer/llm-evals)
 
-## Perché ti serve
+## A cosa serve
 
-Con il software normale un test dice sì o no. Con un LLM la stessa domanda ha mille risposte accettabili e l'ingresso è infinito. Chi non costruisce valutazioni finisce per leggere dieci risposte prima di ogni rilascio e sperare.
+Con il software tradizionale un test passa o fallisce. Con un LLM la stessa domanda ha mille risposte accettabili e gli input possibili sono infiniti. Chi non costruisce delle eval finisce per leggere dieci risposte prima di ogni release e incrociare le dita.
 
 ## Come funziona
 
-Comincia dagli errori, non dalle metriche. Leggi 50 risposte reali, annota cosa non va con parole tue, raggruppa. Le categorie più frequenti diventano i tuoi criteri. Poi scegli lo strumento più semplice che li misura:
+Parti dagli errori, non dalle metriche. Leggi 50 risposte reali, scrivi con parole tue che cosa non va e raggruppa le note: le categorie più frequenti saranno i tuoi criteri. Per ognuna scegli poi lo strumento più semplice che riesce a misurarla:
 
 1. **Codice**: formato, lunghezza, presenza di una fonte, numeri che tornano.
-2. **Giudice LLM**: un criterio per volta, esito sì/no con motivazione. Le scale da 1 a 10 producono rumore.
+2. **Giudice LLM**: un criterio alla volta, con esito sì/no e motivazione. Le scale da 1 a 10 producono soprattutto rumore.
 3. **Persone**: per calibrare il giudice e per i casi dubbi.
 
-Calibrare vuol dire confrontare il giudice con etichette umane. L'accordo grezzo inganna quando quasi tutto è "ok": il **kappa di Cohen** toglie l'accordo dovuto al caso.
+Calibrare significa confrontare il giudice con etichette assegnate da persone. Quando quasi tutto è "ok", la percentuale di accordo inganna: il **kappa di Cohen** elimina la parte dovuta al caso.
 
-## Costruiscilo
+## Scriviamo il codice
 
-Due giudici con lo stesso accordo grezzo ma valore opposto, e un confronto appaiato tra due versioni.
+Confrontiamo due giudici con la stessa percentuale di accordo ma di utilità opposta, poi facciamo un confronto a coppie tra due versioni.
 
 ```python
 from math import comb
@@ -52,9 +52,9 @@ print("small gain ", sign_test(old, [1] * 67 + [0] * 3 + [1] * 7 + [0] * 23))
 print("solid gain ", sign_test(old, [1] * 68 + [0] * 2 + [1] * 14 + [0] * 16))
 ```
 
-Il giudice pigro è d'accordo al 90% e non serve a nulla. Nel confronto, 7 miglioramenti contro 3 peggioramenti non bastano per escludere il caso; 14 contro 2 sì.
+Il giudice pigro è d'accordo nel 90% dei casi e non serve a niente. Nel confronto, 7 miglioramenti contro 3 peggioramenti possono essere un caso; 14 contro 2 no.
 
-Eseguilo: `python learn.py run 23`. Sulla CPU di un portatile stampa (i tempi cambiano):
+Per eseguirlo: `python learn.py run 23`. Su un portatile, senza GPU, l'output è questo (i tempi possono cambiare):
 
 ```text
 lazy  agreement 90%  kappa 0.00  bad answers caught 0%
@@ -65,55 +65,55 @@ solid gain  (14, 2, 0.004180908203125)
 
 ## In produzione
 
-Tieni tre insiemi: uno piccolo e veloce che blocca le modifiche in CI, uno ampio prima dei rilasci, uno alimentato dal traffico reale. Per gli agenti valuta il **risultato finale** (l'ordine è stato davvero annullato?) e, separatamente, il percorso. Le classifiche pubbliche servono a scegliere i modelli da provare, non a decidere quale usare.
+Tieni tre dataset: uno piccolo e veloce, che in CI blocca le modifiche sbagliate, uno ampio da usare prima delle release e uno alimentato dal traffico reale. Per gli agenti valuta il **risultato finale** (l'ordine è stato davvero annullato?) e, separatamente, i passi fatti per arrivarci. Le classifiche pubbliche servono a scegliere quali modelli provare, non quale adottare.
 
-## Dove si rompe
+## Errori tipici
 
-- **Punteggi troppo alti.** Un insieme che passa al 100% non insegna più nulla. Aggiungi casi difficili.
-- **Il giudice premia la lunghezza.** Risposte prolisse sembrano migliori. Controlla la correlazione.
-- **Prompt di valutazione che cambia insieme al prodotto.** I numeri di oggi e di ieri non sono più confrontabili.
+- **Punteggi troppo alti.** Un dataset che passa al 100% non ti insegna più niente. Aggiungi casi difficili.
+- **Un giudice che premia la lunghezza.** Le risposte prolisse sembrano migliori: controlla se punteggio e lunghezza vanno di pari passo.
+- **Prompt di valutazione che cambia insieme al prodotto.** I numeri di oggi non sono più confrontabili con quelli di ieri.
 
-## Esercizio: Un giudice senza un lato preferito
+## Esercizio: Un giudice LLM che non preferisce la prima risposta
 
-I giudici LLM tendono a preferire la risposta mostrata per prima. Chiedi due volte scambiando l'ordine e conta una vittoria solo se i verdetti concordano. Poi riporta la percentuale con un intervallo, perché 12 su 20 dimostra ben poco.
+I giudici LLM tendono a preferire la risposta che leggono per prima. Fai la domanda due volte invertendo l'ordine e conta una vittoria solo quando i due verdetti coincidono. Poi riporta la percentuale con il suo intervallo di confidenza, perché 12 su 20 dimostra ben poco.
 
-Completa [`exercise.py`](exercise.py), poi esegui dalla cartella principale del repository:
+Completa [`exercise.py`](exercise.py), poi lancia questo comando dalla cartella principale della repo:
 
 ```bash
 python learn.py check 23
 ```
 
-Sei bloccato? Leggi [`test_exercise.py`](test_exercise.py): mostra cosa deve fare ogni funzione. Quando hai finito, confronta con [`solution.py`](solution.py).
+Se ti blocchi, leggi [`test_exercise.py`](test_exercise.py): dai test si capisce che cosa deve fare ogni funzione. Quando hai finito, confronta il tuo codice con [`solution.py`](solution.py).
 
-## Prova tu
+## Tocca a te
 
-Costruisci la valutazione per una funzione LLM reale: 50 casi, due controlli in codice, un giudice. **È fatto quando** il giudice raggiunge un kappa di almeno 0,6 con le tue etichette e la suite gira in CI.
+Prepara le eval per una funzionalità LLM reale: 50 casi, due controlli in codice e un giudice. **Hai finito quando** il giudice raggiunge un kappa di almeno 0,6 rispetto alle tue etichette e la suite gira in CI.
 
-## Controlla di aver capito
+## Mettiti alla prova
 
-**1. Quando usare un LLM come giudice?**
+**1. Quando conviene usare un LLM come giudice?**
 
 - **A.** Sempre
-- **B.** Per tutto ciò che è numerico
-- **C.** Quando un controllo in codice non può esprimere il criterio, e dopo averlo calibrato
+- **B.** Per tutto quello che è numerico
+- **C.** Quando il criterio non si può esprimere in codice, e solo dopo averlo calibrato
 
 <details>
 <summary>Risposta</summary>
 
-**C.** Il codice è gratuito e deterministico. Il giudice va prima confrontato con etichette umane.
+**C.** Un controllo in codice è gratuito e deterministico. Un giudice LLM va prima confrontato con le etichette assegnate da persone.
 
 </details>
 
-**2. In un confronto A contro B, il giudice preferisce spesso la prima risposta. Che fai?**
+**2. In un confronto tra A e B, il giudice preferisce spesso la prima risposta. Cosa fai?**
 
-- **A.** Valuti due volte invertendo l'ordine
-- **B.** Metti sempre la nuova versione per prima
-- **C.** Aumenti la temperatura
+- **A.** Valuti due volte, invertendo l'ordine
+- **B.** Metti sempre per prima la versione nuova
+- **C.** Alzi la temperatura
 
 <details>
 <summary>Risposta</summary>
 
-**A.** Conti solo le vittorie che resistono allo scambio.
+**A.** Conti solo le vittorie che restano tali anche dopo aver invertito l'ordine.
 
 </details>
 
@@ -124,4 +124,4 @@ Costruisci la valutazione per una funzione LLM reale: 50 casi, due controlli in 
 
 ---
 
-[← 22. Prompt injection: difendersi per progetto](../../05-agents-that-act/22-prompt-injection/README.it.md) &nbsp;·&nbsp; [24. Fine-tuning con LoRA →](../24-lora-finetuning/README.it.md)
+[← 22. Prompt injection: come difendersi](../../05-agents-that-act/22-prompt-injection/README.it.md) &nbsp;·&nbsp; [24. Fine-tuning con LoRA →](../24-lora-finetuning/README.it.md)

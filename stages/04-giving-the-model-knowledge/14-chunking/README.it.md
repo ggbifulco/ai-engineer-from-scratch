@@ -1,28 +1,28 @@
-[AI Engineer from scratch](../../../README.it.md) / [Dare conoscenza al modello](../README.it.md)
+[AI Engineer from scratch](../../../README.it.md) / [RAG e ricerca nei documenti](../README.it.md)
 
-# Spezzare i documenti senza spezzare il senso
+# Chunking: dividere i documenti senza perdere il senso
 
-Parsing, struttura e frammenti con contesto: la qualità del RAG si decide qui.
+Parsing, struttura e chunk con il loro contesto: la qualità di un RAG si decide qui.
 
 [English](README.md) · Italiano &nbsp;|&nbsp; 65 min &nbsp;|&nbsp; [Codice](lesson.py) &nbsp;|&nbsp; [Apri in Colab](https://colab.research.google.com/github/ggbifulco/ai-engineer-from-scratch/blob/main/stages/04-giving-the-model-knowledge/14-chunking/lesson.ipynb) &nbsp;|&nbsp; [Leggila sul sito](https://futureintelligence.space/academy/paths/ai-engineer/chunking)
 
-## Perché ti serve
+## A cosa serve
 
-Quando un sistema RAG risponde male, l'istinto è cambiare modello. Più spesso il problema è a monte: una tabella diventata zuppa di numeri, una clausola separata dalla sua eccezione, un paragrafo che dice "come sopra" senza più un sopra.
+Quando un sistema RAG risponde male, viene istintivo cambiare modello. Quasi sempre però il problema è più a monte: una tabella diventata un ammasso di numeri, una clausola separata dalla sua eccezione, un paragrafo che dice "come sopra" quando sopra non c'è più niente.
 
 ## Come funziona
 
-La pipeline ha tre passaggi.
+La pipeline ha tre fasi.
 
-1. **Estrazione**: da PDF o HTML a testo strutturato, conservando titoli, liste e tabelle.
-2. **Divisione**: lungo i confini naturali (sezioni, paragrafi) e solo se necessario a lunghezza fissa. Una piccola sovrapposizione evita di tagliare un'idea a metà.
-3. **Arricchimento**: a ogni frammento si aggiungono percorso dei titoli, fonte, data, permessi.
+1. **Estrazione**: da PDF o HTML si passa a testo strutturato, mantenendo titoli, elenchi e tabelle.
+2. **Divisione**: si taglia lungo i confini naturali, cioè sezioni e paragrafi, e a lunghezza fissa solo quando non c'è alternativa. Un piccolo overlap evita di spezzare un concetto a metà.
+3. **Arricchimento**: a ogni chunk si aggiungono i titoli delle sezioni che lo contengono, la fonte, la data e i permessi.
 
-Un'idea molto utile è separare ciò che **cerchi** da ciò che **mostri** al modello: indicizzi frammenti piccoli e precisi, ma passi al modello la sezione intera da cui provengono.
+Un'altra buona idea è separare quello che **cerchi** da quello che **mostri** al modello: indicizzi chunk piccoli e precisi, ma al modello passi l'intera sezione da cui provengono.
 
-## Costruiscilo
+## Scriviamo il codice
 
-Un divisore per Markdown che rispetta la gerarchia dei titoli e porta con sé il contesto.
+Scriviamo uno splitter per Markdown che rispetta la gerarchia dei titoli e la riporta in ogni chunk.
 
 ```python
 import re
@@ -78,7 +78,7 @@ print("\nretrieved small, shown whole ->", sections[hit.section])
 assert hit.path == "Handbook > Refunds > Digital goods"
 ```
 
-Eseguilo: `python learn.py run 14`. Sulla CPU di un portatile stampa (i tempi cambiano):
+Per eseguirlo: `python learn.py run 14`. Su un portatile, senza GPU, l'output è questo (i tempi possono cambiare):
 
 ```text
 'Handbook > Refunds\nPhysical goods can be returned within 30 days.\n\nThe customer pays for shipping.'
@@ -90,55 +90,55 @@ retrieved small, shown whole -> ('Handbook > Refunds > Digital goods', 'Refunds 
 
 ## In produzione
 
-Prima di toccare i parametri, leggi con i tuoi occhi 30 frammenti a caso. È l'ispezione più redditizia di tutto il progetto. Per le tabelle, ripeti l'intestazione in ogni frammento o trasforma ogni riga in una frase. Dai a ogni frammento un identificativo stabile derivato dal contenuto: potrai aggiornare solo ciò che è cambiato.
+Prima di toccare i parametri, leggiti 30 chunk presi a caso: è il controllo che rende di più in tutto il progetto. Con le tabelle, ripeti l'intestazione in ogni chunk oppure trasforma ogni riga in una frase. Dai a ogni chunk un ID stabile ricavato dal contenuto, così potrai aggiornare solo quello che è cambiato.
 
-## Dove si rompe
+## Errori tipici
 
-- **Permessi dimenticati.** Se il filtro sugli accessi non è nell'indice, prima o poi qualcuno legge gli stipendi. Filtra durante la ricerca, non dopo.
-- **PDF a due colonne** letti riga per riga: le frasi si intrecciano.
-- **Versioni superate.** Documenti vecchi e nuovi convivono e rispondono in modo opposto.
+- **Permessi dimenticati.** Se il filtro sugli accessi non è nell'indice, prima o poi qualcuno leggerà gli stipendi dei colleghi. Il filtro va applicato durante la ricerca, non dopo.
+- **PDF a due colonne** letti riga per riga: le frasi delle due colonne si mescolano.
+- **Versioni superate.** Se nell'indice convivono documenti vecchi e nuovi, alla stessa domanda danno risposte opposte.
 
-## Esercizio: Chunk sovrapposti che rispettano le frasi
+## Esercizio: Chunk con overlap che non spezzano le frasi
 
-Dividi un testo in chunk fatti di frasi intere, ripetendo le ultime all'inizio del chunk seguente, così una risposta a cavallo non va persa. L'errore classico è un ciclo infinito quando la sovrapposizione si mangia tutto il chunk.
+Dividi un testo in chunk fatti di frasi intere e ripeti le ultime all'inizio del chunk successivo, così non perdi le risposte che cadono a cavallo tra due chunk. L'errore classico è il loop infinito che si crea quando l'overlap occupa l'intero chunk.
 
-Completa [`exercise.py`](exercise.py), poi esegui dalla cartella principale del repository:
+Completa [`exercise.py`](exercise.py), poi lancia questo comando dalla cartella principale della repo:
 
 ```bash
 python learn.py check 14
 ```
 
-Sei bloccato? Leggi [`test_exercise.py`](test_exercise.py): mostra cosa deve fare ogni funzione. Quando hai finito, confronta con [`solution.py`](solution.py).
+Se ti blocchi, leggi [`test_exercise.py`](test_exercise.py): dai test si capisce che cosa deve fare ogni funzione. Quando hai finito, confronta il tuo codice con [`solution.py`](solution.py).
 
-## Prova tu
+## Tocca a te
 
-Prendi cinque documenti veri e confronta tre strategie: lunghezza fissa, per titoli, per titoli con percorso anteposto. **È fatto quando** hai 20 domande con il passaggio corretto annotato e il recall a 5 di ciascuna strategia.
+Prendi cinque documenti veri e confronta tre strategie: lunghezza fissa, divisione per titoli, divisione per titoli con la gerarchia riportata nel chunk. **Hai finito quando** hai 20 domande, ognuna con il passaggio corretto annotato, e la recall@5 di ogni strategia.
 
-## Controlla di aver capito
+## Mettiti alla prova
 
-**1. Il frammento 'Il limite è 30 giorni.' viene recuperato ma non aiuta. Perché?**
+**1. Il chunk 'Il limite è 30 giorni.' viene recuperato ma non aiuta. Perché?**
 
 - **A.** È troppo lungo
-- **B.** L'embedding è rotto
+- **B.** L'embedding non funziona
 - **C.** Ha perso il titolo che diceva di quale limite si parla
 
 <details>
 <summary>Risposta</summary>
 
-**C.** Anteporre titolo e percorso al frammento gli restituisce il significato.
+**C.** Se davanti al chunk aggiungi il titolo e la sua posizione nel documento, il testo torna ad avere senso.
 
 </details>
 
-**2. Come scegli la dimensione dei frammenti?**
+**2. Come si sceglie la dimensione dei chunk?**
 
-- **A.** 512 token, è lo standard
-- **B.** Provando più valori sulle tue domande
-- **C.** La massima ammessa dal modello
+- **A.** 512 token, che è lo standard
+- **B.** Provando più valori sulle proprie domande
+- **C.** Usando il massimo consentito dal modello
 
 <details>
 <summary>Risposta</summary>
 
-**B.** Dipende da documenti e domande: solo una misura di recall può dirlo.
+**B.** Dipende dai documenti e dalle domande: solo misurando la recall puoi saperlo.
 
 </details>
 
@@ -149,4 +149,4 @@ Prendi cinque documenti veri e confronta tre strategie: lunghezza fissa, per tit
 
 ---
 
-[← 13. Costo e latenza: fare i conti prima](../../03-steering-the-model/13-llm-cost-latency/README.it.md) &nbsp;·&nbsp; [15. Ricerca ibrida e reranking →](../15-hybrid-search/README.it.md)
+[← 13. Costi e latenza degli LLM](../../03-steering-the-model/13-llm-cost-latency/README.it.md) &nbsp;·&nbsp; [15. Hybrid search e reranking →](../15-hybrid-search/README.it.md)

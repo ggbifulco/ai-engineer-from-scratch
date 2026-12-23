@@ -1,24 +1,24 @@
-[AI Engineer from scratch](../../../README.it.md) / [Dentro un LLM](../README.it.md)
+[AI Engineer from scratch](../../../README.it.md) / [Come funziona un LLM](../README.it.md)
 
-# Tokenizzazione: costruisci un BPE
+# Tokenizzazione: scrivi il tuo BPE
 
-Come il testo diventa numeri, e perché l'italiano costa più dell'inglese.
+Come si passa dal testo ai numeri, e perché l'italiano costa più dell'inglese.
 
 [English](README.md) · Italiano &nbsp;|&nbsp; 75 min &nbsp;|&nbsp; [Codice](lesson.py) &nbsp;|&nbsp; [Apri in Colab](https://colab.research.google.com/github/ggbifulco/ai-engineer-from-scratch/blob/main/stages/02-inside-an-llm/05-tokenization-bpe/lesson.ipynb) &nbsp;|&nbsp; [Leggila sul sito](https://futureintelligence.space/academy/paths/ai-engineer/tokenization-bpe)
 
-## Perché ti serve
+## A cosa serve
 
-Il tokenizer è l'unica parte di un LLM che non è una rete neurale, ed è responsabile di una quantità sorprendente di stranezze: errori di ortografia, aritmetica incerta, costi diversi tra lingue. Paghi a token, il contesto si misura in token, i limiti sono in token. Conviene sapere cosa sono.
+Il tokenizer è l'unico pezzo di un LLM che non è una rete neurale, eppure spiega molte delle sue stranezze: gli errori di spelling, i conti sbagliati, i costi che cambiano da una lingua all'altra. Paghi a token, il contesto si misura in token, i rate limit sono in token. Tanto vale sapere cosa sono.
 
 ## Come funziona
 
-Dividere per parole produce un vocabolario infinito, dividere per caratteri produce sequenze lunghissime. Il **Byte Pair Encoding** sta nel mezzo: parte dai byte e unisce ripetutamente la coppia adiacente più frequente. Le sequenze comuni diventano un token solo, quelle rare restano spezzate.
+Se dividi il testo in parole il vocabolario non finisce mai; se lo dividi in caratteri le sequenze diventano lunghissime. Il **Byte Pair Encoding** è una via di mezzo: parte dai byte e unisce, un passo dopo l'altro, la coppia adiacente più frequente. Le sequenze comuni finiscono per diventare un token solo, quelle rare restano spezzate.
 
-L'addestramento produce una lista ordinata di fusioni. Codificare un testo nuovo vuol dire riapplicarle nello stesso ordine. Decodificare vuol dire concatenare i byte di ogni token.
+Il training produce un elenco ordinato di merge. Per codificare un testo nuovo li riapplichi nello stesso ordine; per decodificarlo basta concatenare i byte di ogni token.
 
-## Costruiscilo
+## Scriviamo il codice
 
-Un tokenizer completo. Lo addestriamo su testo inglese e misuriamo quanto costa la stessa frase in italiano.
+Scriviamo un tokenizer completo, lo addestriamo su un testo inglese e misuriamo quanto costa la stessa frase in italiano.
 
 ```python
 from collections import Counter
@@ -68,7 +68,7 @@ for s in ["the cost depends on the tokens", "il costo dipende dai token", "perch
     print(f"{len(s):3d} chars -> {len(ids):3d} tokens   {s}")
 ```
 
-Eseguilo: `python learn.py run 5`. Sulla CPU di un portatile stampa (i tempi cambiano):
+Per eseguirlo: `python learn.py run 5`. Su un portatile, senza GPU, l'output è questo (i tempi possono cambiare):
 
 ```text
  30 chars ->  16 tokens   the cost depends on the tokens
@@ -78,55 +78,55 @@ Eseguilo: `python learn.py run 5`. Sulla CPU di un portatile stampa (i tempi cam
 
 ## In produzione
 
-Usa sempre il tokenizer del modello che chiami: sono incompatibili tra loro. Per stimare i costi, conta i token su un campione reale dei tuoi documenti invece di usare regole a occhio, soprattutto con italiano, codice e tabelle. I tokenizer industriali dividono prima il testo con un'espressione regolare, così una fusione non attraversa mai il confine tra una parola e la punteggiatura.
+Usa sempre il tokenizer del modello che stai chiamando, perché ognuno ha il suo. Per stimare i costi conta i token su un campione vero dei tuoi documenti e non fidarti delle regole a spanne, soprattutto se lavori con italiano, codice e tabelle. I tokenizer usati nei modelli reali, prima di tutto, dividono il testo con un'espressione regolare: così un merge non unisce mai una parola alla punteggiatura che la segue.
 
-## Dove si rompe
+## Errori tipici
 
-- **Spazi finali nel prompt.** Lo spazio fa spesso parte del token successivo: lasciarne uno in fondo mette il modello in una situazione che ha visto di rado.
-- **Tagliare per caratteri.** Troncare un testo a metà di un token o di un carattere UTF-8 introduce simboli corrotti.
-- **Token speciali negli input utente.** Se il testo dell'utente può contenere i marcatori di ruolo, può fingere di essere il sistema.
+- **Spazi alla fine del prompt.** Lo spazio di solito fa parte del token successivo. Se ne lasci uno in fondo, metti il modello in una situazione che ha visto poche volte.
+- **Troncare per caratteri.** Se tagli un testo a metà di un carattere UTF-8 o di un token, ottieni simboli corrotti.
+- **Token speciali nell'input dell'utente.** Se il testo dell'utente può contenere i marcatori di ruolo, l'utente può spacciarsi per il sistema.
 
 ## Esercizio: Token speciali e streaming
 
-Due dettagli che ogni tokenizer vero deve gestire. I token speciali come `<|end|>` vanno riconosciuti solo quando lo permetti **tu**, mai quando compaiono nel testo di un utente. E in streaming un token può finire a metà di un'emoji: bisogna aspettare i byte mancanti.
+Ci sono due dettagli che ogni tokenizer vero deve gestire. I token speciali come `<|end|>` vanno riconosciuti solo quando lo decidi **tu**, mai quando compaiono nel testo di un utente. E durante lo streaming un token può finire a metà di un'emoji, quindi bisogna aspettare i byte mancanti.
 
-Completa [`exercise.py`](exercise.py), poi esegui dalla cartella principale del repository:
+Completa [`exercise.py`](exercise.py), poi lancia questo comando dalla cartella principale della repo:
 
 ```bash
 python learn.py check 5
 ```
 
-Sei bloccato? Leggi [`test_exercise.py`](test_exercise.py): mostra cosa deve fare ogni funzione. Quando hai finito, confronta con [`solution.py`](solution.py).
+Se ti blocchi, leggi [`test_exercise.py`](test_exercise.py): dai test si capisce che cosa deve fare ogni funzione. Quando hai finito, confronta il tuo codice con [`solution.py`](solution.py).
 
-## Prova tu
+## Tocca a te
 
-Addestra il tuo BPE su un libro italiano di pubblico dominio e uno inglese, separatamente. **È fatto quando** hai una tabella con i byte per token di ciascun tokenizer su entrambe le lingue e sai spiegare la differenza.
+Addestra il tuo BPE su due libri di pubblico dominio, uno in italiano e uno in inglese, tenendoli separati. **Hai finito quando** hai una tabella con i byte per token di ciascun tokenizer su entrambe le lingue e sai spiegare le differenze.
 
-## Controlla di aver capito
+## Mettiti alla prova
 
 **1. Perché un LLM sbaglia a contare le lettere di una parola?**
 
-- **A.** Non conosce la parola
-- **B.** Vede token, non caratteri
-- **C.** La temperatura è troppo alta
+- **A.** Perché non conosce la parola
+- **B.** Perché vede token, non caratteri
+- **C.** Perché la temperatura è troppo alta
 
 <details>
 <summary>Risposta</summary>
 
-**B.** La parola arriva come uno o pochi identificativi: le lettere non sono visibili direttamente.
+**B.** La parola gli arriva come uno o pochi ID: le singole lettere non le vede.
 
 </details>
 
-**2. Partire dai byte invece che dai caratteri serve a…**
+**2. A cosa serve partire dai byte invece che dai caratteri?**
 
-- **A.** non avere mai token sconosciuti
-- **B.** avere sequenze più corte
-- **C.** evitare l'addestramento
+- **A.** A non avere mai token sconosciuti
+- **B.** Ad avere sequenze più corte
+- **C.** A evitare il training
 
 <details>
 <summary>Risposta</summary>
 
-**A.** Qualsiasi testo, emoji comprese, è una sequenza di 256 byte possibili.
+**A.** Qualsiasi testo, emoji comprese, è una sequenza di byte, e i valori possibili di un byte sono 256.
 
 </details>
 
@@ -137,4 +137,4 @@ Addestra il tuo BPE su un libro italiano di pubblico dominio e uno inglese, sepa
 
 ---
 
-[← 4. Una rete neurale completa in NumPy](../../01-the-foundations-that-matter/04-neural-network/README.it.md) &nbsp;·&nbsp; [6. Embedding: il significato come posizione →](../06-embeddings/README.it.md)
+[← 4. Una rete neurale completa in NumPy](../../01-the-foundations-that-matter/04-neural-network/README.it.md) &nbsp;·&nbsp; [6. Embedding: rappresentare il significato con i vettori →](../06-embeddings/README.it.md)

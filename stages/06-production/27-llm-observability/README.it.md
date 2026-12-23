@@ -1,24 +1,24 @@
-[AI Engineer from scratch](../../../README.it.md) / [Produzione](../README.it.md)
+[AI Engineer from scratch](../../../README.it.md) / [In produzione](../README.it.md)
 
-# Osservare un sistema LLM in produzione
+# Monitorare un sistema LLM in produzione
 
-Tracce, segnali di qualità e allarmi: sapere cosa è successo e perché.
+Trace, segnali di qualità e alert: sapere cosa è successo e perché.
 
 [English](README.md) · Italiano &nbsp;|&nbsp; 60 min &nbsp;|&nbsp; [Codice](lesson.py) &nbsp;|&nbsp; [Apri in Colab](https://colab.research.google.com/github/ggbifulco/ai-engineer-from-scratch/blob/main/stages/06-production/27-llm-observability/lesson.ipynb) &nbsp;|&nbsp; [Leggila sul sito](https://futureintelligence.space/academy/paths/ai-engineer/llm-observability)
 
-## Perché ti serve
+## A cosa serve
 
-Il monitoraggio classico dice se il servizio risponde. Un sistema LLM può rispondere sempre, in fretta, e dire sciocchezze. Servono due viste insieme: quella dell'ingegnere (tempi, errori, costi) e quella dell'utente (era giusto? gli è servito?).
+Il monitoraggio tradizionale ti dice se il servizio risponde. Ma un sistema LLM può rispondere sempre, in fretta, e dire sciocchezze. Servono quindi due punti di vista insieme: quello tecnico (tempi, errori, costi) e quello dell'utente (la risposta era giusta? gli è servita?).
 
 ## Come funziona
 
-L'unità di base è la **traccia**: un albero di operazioni con inizio, durata e attributi. Una domanda diventa ricerca, riordino, chiamata al modello, verifica. Ogni nodo registra le versioni di prompt, modello e indice, così puoi rispondere a "cosa è cambiato martedì?".
+L'unità di base è la **trace**: un albero di operazioni, ognuna con inizio, durata e attributi. Una domanda diventa ricerca, reranking, chiamata al modello, verifica. In ogni nodo registri le versioni di prompt, modello e indice, così puoi rispondere alla domanda "che cosa è cambiato martedì?".
 
-Sopra le tracce stanno tre livelli di segnali: **operativi** (latenza, errori, token, costo), **di comportamento** (astensioni, riparazioni, passi per compito), **di qualità** (giudizi su un campione, reazioni degli utenti). Quelli di comportamento sono i più sottovalutati: costano zero e spesso si muovono per primi.
+A partire dalle trace si ricavano tre tipi di segnali: **operativi** (latenza, errori, token, costi), **di comportamento** (astensioni, correzioni, passi per task) e **di qualità** (giudizi su un campione, reazioni degli utenti). Quelli di comportamento sono i più sottovalutati: non costano niente e spesso sono i primi a muoversi.
 
-## Costruiscilo
+## Scriviamo il codice
 
-Un tracer minimo con contesto annidato e oscuramento dei dati personali, più un allarme che confronta oggi con la norma.
+Scriviamo un tracer minimale con contesti annidati e dati personali mascherati, più un alert che confronta i valori di oggi con quelli abituali.
 
 ```python
 import contextvars, re, time, uuid
@@ -65,7 +65,7 @@ alert([.06, .07, .05, .06, .08, .06, .07], .19, "abstention rate")
 alert([.02, .03, .02, .04, .03, .02, .03], .04, "repair rate")
 ```
 
-Eseguilo: `python learn.py run 27`. Sulla CPU di un portatile stampa (i tempi cambiano):
+Per eseguirlo: `python learn.py run 27`. Su un portatile, senza GPU, l'output è questo (i tempi possono cambiare):
 
 ```text
 answer 31.0ms {'question': 'I am <email>, where is my refund?', 'prompt_version': 'v12'}
@@ -77,46 +77,46 @@ repair rate: today 4%, usual 3% -> ok (z=1.7)
 
 ## In produzione
 
-Usa OpenTelemetry con le convenzioni per l'IA generativa: potrai cambiare strumento di visualizzazione senza riscrivere il codice. Oscura i dati personali **prima** di salvarli, imposta una scadenza e limita chi può leggere le tracce. Valuta con un giudice l'1-5% del traffico, dando precedenza ai casi con segnali strani. Ogni allarme deve indicare cosa fare, compreso come tornare alla versione precedente.
+Usa OpenTelemetry con le convenzioni per la GenAI, così potrai cambiare strumento di visualizzazione senza riscrivere il codice. Maschera i dati personali **prima** di salvarli, imposta una scadenza e limita chi può leggere le trace. Fai valutare da un giudice l'1-5% del traffico, dando la precedenza ai casi con segnali anomali. Ogni alert deve dire cosa fare, compreso come fare il rollback.
 
-## Dove si rompe
+## Errori tipici
 
-- **Contare solo i pollici in giù.** Pochissimi utenti votano. Osserva anche domande riformulate e passaggi a un operatore.
-- **Il fornitore aggiorna il modello.** Se usi un alias generico, il comportamento può cambiare senza un tuo rilascio. Fissa la versione.
-- **Tracce senza scadenza.** Diventano il più grande archivio di dati personali dell'azienda.
+- **Contare solo i pollici in giù.** A votare sono pochissimi utenti. Guarda anche le domande riformulate e i passaggi a un operatore.
+- **Il provider aggiorna il modello.** Se usi un alias generico, il comportamento può cambiare senza che tu abbia rilasciato nulla. Fissa la versione.
+- **Trace senza scadenza.** Finiscono per diventare il più grande archivio di dati personali dell'azienda.
 
-## Esercizio: Dove va il tempo, senza rivelare segreti
+## Esercizio: Trovare i colli di bottiglia senza esporre dati personali
 
-Una traccia serve solo se indica il colpevole ed è condivisibile. Calcola il tempo **proprio** di ogni span, trova la catena più lenta e oscura i dati personali, verificando i numeri di carta con la formula di Luhn così i numeri d'ordine restano leggibili.
+Una trace è utile se ti fa capire qual è il problema e se puoi condividerla. Calcola il tempo che ogni span spende **per conto suo**, trova la catena più lenta e maschera i dati personali. Per i numeri di carta usa la formula di Luhn, così i numeri d'ordine restano leggibili.
 
-Completa [`exercise.py`](exercise.py), poi esegui dalla cartella principale del repository:
+Completa [`exercise.py`](exercise.py), poi lancia questo comando dalla cartella principale della repo:
 
 ```bash
 python learn.py check 27
 ```
 
-Sei bloccato? Leggi [`test_exercise.py`](test_exercise.py): mostra cosa deve fare ogni funzione. Quando hai finito, confronta con [`solution.py`](solution.py).
+Se ti blocchi, leggi [`test_exercise.py`](test_exercise.py): dai test si capisce che cosa deve fare ogni funzione. Quando hai finito, confronta il tuo codice con [`solution.py`](solution.py).
 
-## Prova tu
+## Tocca a te
 
-Strumenta il tuo agente o RAG con OpenTelemetry e un visualizzatore open source. **È fatto quando** qualcuno che non conosce il progetto, partendo dalla sola segnalazione di un utente, trova la causa in dieci minuti.
+Aggiungi OpenTelemetry al tuo agente o al tuo RAG e collega un visualizzatore open source. **Hai finito quando** una persona che non conosce il progetto, partendo solo dalla segnalazione di un utente, trova la causa in dieci minuti.
 
-## Controlla di aver capito
+## Mettiti alla prova
 
-**1. Un utente segnala una risposta sbagliata di ieri. Cosa ti serve per capirla?**
+**1. Un utente segnala una risposta sbagliata di ieri. Cosa ti serve per capire cosa è successo?**
 
-- **A.** La media di latenza
+- **A.** La latenza media
 - **B.** Il numero di richieste
-- **C.** La traccia con contesto, versioni e chiamate agli strumenti
+- **C.** La trace con il contesto, le versioni e le tool call
 
 <details>
 <summary>Risposta</summary>
 
-**C.** Senza l'ingresso esatto il problema non è riproducibile.
+**C.** Senza l'input esatto non puoi riprodurre il problema.
 
 </details>
 
-**2. Latenza ed errori sono normali, ma la qualità è scesa. Quale segnale lo rivela?**
+**2. Latenza ed errori sono nella norma, ma la qualità è scesa. Quale segnale te lo fa capire?**
 
 - **A.** La valutazione di un campione del traffico
 - **B.** L'uso della CPU
@@ -125,7 +125,7 @@ Strumenta il tuo agente o RAG con OpenTelemetry e un visualizzatore open source.
 <details>
 <summary>Risposta</summary>
 
-**A.** Una risposta sbagliata è un 200 OK velocissimo.
+**A.** Una risposta sbagliata è comunque un 200 OK, magari velocissimo.
 
 </details>
 

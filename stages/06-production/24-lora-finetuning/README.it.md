@@ -1,24 +1,24 @@
-[AI Engineer from scratch](../../../README.it.md) / [Produzione](../README.it.md)
+[AI Engineer from scratch](../../../README.it.md) / [In produzione](../README.it.md)
 
 # Fine-tuning con LoRA
 
-Quando addestrare ha senso, e come farlo toccando meno dell'1% dei pesi.
+Quando ha senso farlo e come riuscirci modificando meno dell'1% dei pesi.
 
 [English](README.md) · Italiano &nbsp;|&nbsp; 90 min &nbsp;|&nbsp; [Codice](lesson.py) &nbsp;|&nbsp; [Apri in Colab](https://colab.research.google.com/github/ggbifulco/ai-engineer-from-scratch/blob/main/stages/06-production/24-lora-finetuning/lesson.ipynb) &nbsp;|&nbsp; [Leggila sul sito](https://futureintelligence.space/academy/paths/ai-engineer/lora-finetuning)
 
-## Perché ti serve
+## A cosa serve
 
-Il fine-tuning è spesso la prima idea e dovrebbe essere la terza. Prima vengono un prompt curato e il retrieval. Diventa la scelta giusta quando vuoi un **comportamento** costante che le istruzioni non ottengono, oppure quando un modello piccolo specializzato può sostituirne uno grande a una frazione del costo.
+Il fine-tuning è spesso la prima idea che viene in mente, ma dovrebbe essere la terza, dopo un prompt curato e il retrieval. È la scelta giusta quando vuoi un **comportamento** costante che con le istruzioni non riesci a ottenere, oppure quando un modello piccolo e specializzato può sostituirne uno grande a una frazione del costo.
 
 ## Come funziona
 
-Addestrare tutti i pesi di un modello grande richiede molta memoria e rischia di fargli dimenticare ciò che sapeva. **LoRA** congela i pesi originali `W` e impara una correzione di basso rango: `W + (α/r) · B·A`, con `A` e `B` sottili. Una matrice 4096×4096 ha 16,7 milioni di parametri; con rango 8 ne addestri 65 mila.
+Aggiornare tutti i pesi di un modello grande richiede molta memoria e rischia di fargli dimenticare quello che sapeva. **LoRA** congela i pesi originali `W` e impara una correzione di rango basso: `W + (α/r) · B·A`, dove `A` e `B` sono due matrici strette. Una matrice 4096×4096 ha 16,7 milioni di parametri; con rango 8 ne addestri circa 65 mila.
 
-**QLoRA** va oltre: tiene i pesi congelati a 4 bit e addestra solo gli adattatori in precisione normale. Alla fine puoi fondere la correzione nei pesi oppure tenerla separata e caricarne una per cliente.
+**QLoRA** fa un passo in più: tiene i pesi congelati a 4 bit e addestra solo gli adapter in precisione normale. Alla fine puoi fondere la correzione nei pesi oppure tenerla separata, per esempio caricando un adapter diverso per ogni cliente.
 
-## Costruiscilo
+## Scriviamo il codice
 
-LoRA da zero su una piccola rete: la addestriamo su un compito, poi la adattiamo a uno nuovo toccando pochi parametri.
+Implementiamo LoRA da zero su una piccola rete: prima la addestriamo su un task, poi la adattiamo a uno nuovo modificando pochi parametri.
 
 ```python
 import copy, torch
@@ -65,9 +65,9 @@ print(f"trainable: {trained} of {full} ({trained / full:.1%})")
 print(f"error on the new task: {before:.4f} -> {mse(lora):.4f}")
 ```
 
-Su una rete così piccola la quota addestrata è ancora visibile. Su un LLM, dove le matrici sono enormi, scende sotto l'uno per cento.
+Su una rete così piccola la quota di parametri addestrati è ancora significativa. Su un LLM, dove le matrici sono enormi, scende sotto l'uno per cento.
 
-Eseguilo: `python learn.py run 24`. Sulla CPU di un portatile stampa (i tempi cambiano):
+Per eseguirlo: `python learn.py run 24`. Su un portatile, senza GPU, l'output è questo (i tempi possono cambiare):
 
 ```text
 trainable: 2116 of 18817 (11.2%)
@@ -76,55 +76,55 @@ error on the new task: 0.1201 -> 0.0124
 
 ## In produzione
 
-La qualità dei dati conta più degli iperparametri: 500 esempi rivisti a mano battono 20.000 generati e mai letti. Usa **lo stesso template di chat** in addestramento e in produzione. Valuta due cose: il compito nuovo e un campione di quelli vecchi, per accorgerti di ciò che il modello ha dimenticato. Per insegnare preferenze ("questa risposta è meglio di quella") il passo successivo è DPO.
+La qualità dei dati conta più degli iperparametri: 500 esempi rivisti a mano valgono più di 20.000 generati e mai letti. Usa **lo stesso chat template** nel training e in produzione. Valuta sia il nuovo task sia un campione di quelli vecchi, per accorgerti se il modello ha dimenticato qualcosa. Se invece vuoi insegnargli delle preferenze ("questa risposta è meglio di quest'altra"), il passo successivo è DPO.
 
-## Dove si rompe
+## Errori tipici
 
-- **Loss calcolata anche sul prompt.** Il modello impara a imitare le domande. Maschera i token dell'utente.
-- **Token di fine sequenza assente nei dati.** Il modello non smette più di scrivere.
-- **Nessun confronto con il modello base e un buon prompt.** Scopri dopo due settimane che bastava quello.
+- **Loss calcolata anche sul prompt.** Il modello impara a imitare le domande. I token dell'utente vanno mascherati.
+- **Dati senza il token di fine sequenza.** Il modello non smette più di scrivere.
+- **Nessun confronto con il modello base e un buon prompt.** Dopo due settimane di lavoro scopri che sarebbe bastato quello.
 
-## Esercizio: Inserire LoRA in qualunque modello
+## Esercizio: Aggiungere LoRA a qualsiasi modello
 
-Fai ciò che fanno le librerie PEFT: percorri un modello, sostituisci i layer lineari scelti, congela tutto il resto e salva solo gli adattatori. E costruisci le etichette in modo che il modello impari la **risposta**, non il prompt.
+Fai quello che fanno le librerie PEFT: scorri i layer di un modello, sostituisci quelli lineari che ti interessano, congela tutto il resto e salva solo gli adapter. Prepara poi le etichette in modo che il modello impari la **risposta** e non il prompt.
 
-Completa [`exercise.py`](exercise.py), poi esegui dalla cartella principale del repository:
+Completa [`exercise.py`](exercise.py), poi lancia questo comando dalla cartella principale della repo:
 
 ```bash
 python learn.py check 24
 ```
 
-Sei bloccato? Leggi [`test_exercise.py`](test_exercise.py): mostra cosa deve fare ogni funzione. Quando hai finito, confronta con [`solution.py`](solution.py).
+Se ti blocchi, leggi [`test_exercise.py`](test_exercise.py): dai test si capisce che cosa deve fare ogni funzione. Quando hai finito, confronta il tuo codice con [`solution.py`](solution.py).
 
-## Prova tu
+## Tocca a te
 
-Adatta un modello open piccolo a un compito di classificazione o riscrittura con almeno 300 esempi. **È fatto quando** confronti tre colonne (base con prompt, fine-tuned, modello grande) su qualità e costo e scrivi quale useresti e perché.
+Fai il fine-tuning di un piccolo modello open su un task di classificazione o riscrittura, con almeno 300 esempi. **Hai finito quando** hai confrontato qualità e costo di tre soluzioni (modello base con prompt, modello dopo il fine-tuning, modello grande) e sai dire quale useresti e perché.
 
-## Controlla di aver capito
+## Mettiti alla prova
 
-**1. Il modello deve conoscere i prezzi aggiornati ogni giorno. Cosa usi?**
+**1. Il modello deve conoscere prezzi che cambiano ogni giorno. Cosa usi?**
 
-- **A.** Fine-tuning notturno
-- **B.** Retrieval o una chiamata a strumento
+- **A.** Un fine-tuning ogni notte
+- **B.** Il retrieval o una tool call
 - **C.** Un prompt più lungo con tutti i prezzi di sempre
 
 <details>
 <summary>Risposta</summary>
 
-**B.** Il fine-tuning insegna comportamenti; i fatti che cambiano vanno letti al momento.
+**B.** Il fine-tuning insegna un comportamento. I dati che cambiano vanno letti al momento.
 
 </details>
 
-**2. Perché in LoRA la matrice B parte da zero?**
+**2. Perché in LoRA la matrice B viene inizializzata a zero?**
 
 - **A.** Perché all'inizio il modello resti identico all'originale
 - **B.** Per risparmiare memoria
-- **C.** Per errore storico
+- **C.** Per un errore rimasto nel tempo
 
 <details>
 <summary>Risposta</summary>
 
-**A.** B·A = 0: l'addestramento parte dal comportamento noto.
+**A.** Con B·A = 0 il training parte da un comportamento già noto.
 
 </details>
 
@@ -136,4 +136,4 @@ Adatta un modello open piccolo a un compito di classificazione o riscrittura con
 
 ---
 
-[← 23. Valutare applicazioni LLM](../23-llm-evals/README.it.md) &nbsp;·&nbsp; [25. Quantizzazione: gli stessi pesi in meno bit →](../25-quantization/README.it.md)
+[← 23. Valutare le applicazioni LLM](../23-llm-evals/README.it.md) &nbsp;·&nbsp; [25. Quantizzazione: gli stessi pesi in meno bit →](../25-quantization/README.it.md)

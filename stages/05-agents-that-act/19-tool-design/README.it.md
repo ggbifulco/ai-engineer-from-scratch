@@ -1,27 +1,27 @@
-[AI Engineer from scratch](../../../README.it.md) / [Agenti che agiscono](../README.it.md)
+[AI Engineer from scratch](../../../README.it.md) / [Agenti AI](../README.it.md)
 
-# Progettare strumenti per un modello
+# Progettare i tool per un agente
 
-Nomi, schemi ed errori: l'interfaccia utente di chi non può chiedere aiuto.
+Nomi, schemi ed errori: l'interfaccia di un utente che non può chiederti spiegazioni.
 
 [English](README.md) · Italiano &nbsp;|&nbsp; 55 min &nbsp;|&nbsp; [Codice](lesson.py) &nbsp;|&nbsp; [Apri in Colab](https://colab.research.google.com/github/ggbifulco/ai-engineer-from-scratch/blob/main/stages/05-agents-that-act/19-tool-design/lesson.ipynb) &nbsp;|&nbsp; [Leggila sul sito](https://futureintelligence.space/academy/paths/ai-engineer/tool-design)
 
-## Perché ti serve
+## A cosa serve
 
-Per il modello la descrizione di uno strumento è tutto ciò che esiste. Non può aprire il codice né chiedere a un collega. Spesso riscrivere due righe di descrizione migliora un agente più che passare a un modello superiore.
+Il modello di un tool conosce soltanto la descrizione: non può aprire il codice, né chiedere a un collega. Per questo riscrivere due righe di descrizione spesso migliora un agente più del passaggio a un modello superiore.
 
 ## Come funziona
 
-- **Nome**: verbo e oggetto. `search_orders`, non `orders_v2_handler`.
-- **Descrizione**: cosa fa, quando usarlo, quando **non** usarlo.
-- **Parametri**: tipi stretti, enum al posto di stringhe libere, un esempio per i formati. Se uno stato non valido non è esprimibile, non accadrà.
-- **Risultato**: solo i campi utili alla decisione successiva. Duecento righe di JSON consumano contesto e nascondono la risposta.
+- **Nome**: un verbo e un oggetto. `search_orders`, non `orders_v2_handler`.
+- **Descrizione**: cosa fa il tool, quando usarlo e quando **non** usarlo.
+- **Parametri**: tipi precisi, enum al posto delle stringhe libere, un esempio per i formati. Se lo schema non permette valori sbagliati, il modello non potrà inviarli.
+- **Risultato**: solo i campi utili per decidere il passo successivo. Duecento righe di JSON consumano contesto e nascondono la risposta.
 - **Errore**: cosa è successo e come rimediare.
-- **Permessi**: letture libere, scritture dichiarate, distruzioni confermate.
+- **Permessi**: le letture sono libere, le scritture vanno dichiarate, le cancellazioni confermate.
 
-## Costruiscilo
+## Scriviamo il codice
 
-Un registro che ricava lo schema dalla firma Python, valida gli argomenti, limita l'output e chiede conferma quando serve.
+Scriviamo un registry che ricava lo schema dalla firma della funzione Python, valida gli argomenti, limita l'output e chiede conferma quando serve.
 
 ```python
 import inspect, json
@@ -73,7 +73,7 @@ print(reg.call("cancel_order", {"order_id": 8812}))
 print(reg.call("cancel_order", {"order_id": 8812}, confirm=lambda n, a: True))
 ```
 
-Eseguilo: `python learn.py run 19`. Sulla CPU di un portatile stampa (i tempi cambiano):
+Per eseguirlo: `python learn.py run 19`. Su un portatile, senza GPU, l'output è questo (i tempi possono cambiare):
 
 ```text
 {
@@ -105,55 +105,55 @@ DENIED: a person must approve this action
 
 ## In produzione
 
-Tratta gli strumenti come un prodotto: raccogli le chiamate fallite, raggruppale per causa e correggi descrizioni o schemi. Se il modello sbaglia sempre lo stesso parametro, il problema è il parametro. Esegui gli strumenti con le credenziali **dell'utente**, non con un account onnipotente condiviso.
+Tratta i tool come un prodotto: raccogli le chiamate fallite, raggruppale per causa e correggi descrizioni o schemi. Se il modello sbaglia sempre lo stesso parametro, il problema è il parametro. Esegui i tool con le credenziali **dell'utente**, non con un account condiviso che può fare tutto.
 
-## Dove si rompe
+## Errori tipici
 
-- **Strumenti sovrapposti.** `find_user` e `search_customers` fanno quasi la stessa cosa e il modello alterna.
-- **Zero risultati presentati come errore.** "Nessun ordine aperto" è una risposta valida e va detta così.
-- **Uno strumento `run_sql` senza limiti.** Comodo nella demo, incidente in produzione. Almeno sola lettura, timeout e tabelle consentite.
+- **Tool che si sovrappongono.** Se `find_user` e `search_customers` fanno quasi la stessa cosa, il modello userà un po' l'uno e un po' l'altro.
+- **Zero risultati trattati come un errore.** "Nessun ordine aperto" è una risposta valida e come tale va restituita.
+- **Un tool `run_sql` senza limiti.** Comodissimo nella demo, un disastro annunciato in produzione. Come minimo servono la sola lettura, un timeout e un elenco di tabelle consentite.
 
-## Esercizio: Da una funzione Python a uno schema
+## Esercizio: Da una funzione Python allo schema di un tool
 
-I framework trasformano le funzioni in descrizioni di strumenti leggendone la firma. Fallo tu, poi valida gli argomenti con errori che un modello possa usare: "manca city" aiuta, "input non valido" no.
+I framework leggono la firma di una funzione e ne ricavano la descrizione del tool. Fallo tu, poi valida gli argomenti con errori che il modello possa sfruttare: "manca city" è utile, "input non valido" no.
 
-Completa [`exercise.py`](exercise.py), poi esegui dalla cartella principale del repository:
+Completa [`exercise.py`](exercise.py), poi lancia questo comando dalla cartella principale della repo:
 
 ```bash
 python learn.py check 19
 ```
 
-Sei bloccato? Leggi [`test_exercise.py`](test_exercise.py): mostra cosa deve fare ogni funzione. Quando hai finito, confronta con [`solution.py`](solution.py).
+Se ti blocchi, leggi [`test_exercise.py`](test_exercise.py): dai test si capisce che cosa deve fare ogni funzione. Quando hai finito, confronta il tuo codice con [`solution.py`](solution.py).
 
-## Prova tu
+## Tocca a te
 
-Prendi un'API pubblica e progetta quattro strumenti attorno a compiti reali. **È fatto quando** un modello sceglie lo strumento giusto in 27 richieste su 30, comprese cinque per cui non deve usarne nessuno.
+Prendi un'API pubblica e progetta quattro tool pensati per dei task reali. **Hai finito quando** un modello sceglie il tool giusto in 27 richieste su 30, comprese cinque in cui non deve usarne nessuno.
 
-## Controlla di aver capito
+## Mettiti alla prova
 
-**1. Hai un'API con 60 endpoint. Quanti strumenti esponi?**
+**1. Hai un'API con 60 endpoint. Quanti tool esponi?**
 
 - **A.** 60, uno per endpoint
-- **B.** Pochi, costruiti attorno ai compiti
+- **B.** Pochi, pensati in base ai task da svolgere
 - **C.** Uno solo che accetta qualsiasi URL
 
 <details>
 <summary>Risposta</summary>
 
-**B.** Il modello ragiona per obiettivi. Uno strumento per compito riduce passi ed errori.
+**B.** Il modello ragiona per obiettivi: con un tool per ogni task si riducono i passi e gli errori.
 
 </details>
 
-**2. Il messaggio d'errore migliore è…**
+**2. Qual è il messaggio di errore migliore?**
 
 - **A.** 400 Bad Request
-- **B.** lo stack trace completo
+- **B.** Lo stack trace completo
 - **C.** date must be YYYY-MM-DD, got '3 May'
 
 <details>
 <summary>Risposta</summary>
 
-**C.** Dice cosa è arrivato, cosa serviva e quindi come correggere.
+**C.** Dice cosa è arrivato e cosa ci si aspettava, quindi fa capire come correggere.
 
 </details>
 
@@ -164,4 +164,4 @@ Prendi un'API pubblica e progetta quattro strumenti attorno a compiti reali. **�
 
 ---
 
-[← 18. Il ciclo di un agente](../18-agent-loop/README.it.md) &nbsp;·&nbsp; [20. Un server MCP dal protocollo in su →](../20-mcp-server/README.it.md)
+[← 18. Come funziona un agente](../18-agent-loop/README.it.md) &nbsp;·&nbsp; [20. Scrivere un server MCP a partire dal protocollo →](../20-mcp-server/README.it.md)

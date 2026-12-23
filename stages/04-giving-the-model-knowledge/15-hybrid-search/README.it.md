@@ -1,27 +1,27 @@
-[AI Engineer from scratch](../../../README.it.md) / [Dare conoscenza al modello](../README.it.md)
+[AI Engineer from scratch](../../../README.it.md) / [RAG e ricerca nei documenti](../README.it.md)
 
-# Ricerca ibrida e reranking
+# Hybrid search e reranking
 
-BM25 più vettori più un riordino finale: ognuno copre i punti ciechi dell'altro.
+BM25, vettori e un riordino finale: ogni metodo copre i punti deboli dell'altro.
 
 [English](README.md) · Italiano &nbsp;|&nbsp; 75 min &nbsp;|&nbsp; [Codice](lesson.py) &nbsp;|&nbsp; [Apri in Colab](https://colab.research.google.com/github/ggbifulco/ai-engineer-from-scratch/blob/main/stages/04-giving-the-model-knowledge/15-hybrid-search/lesson.ipynb) &nbsp;|&nbsp; [Leggila sul sito](https://futureintelligence.space/academy/paths/ai-engineer/hybrid-search)
 
-## Perché ti serve
+## A cosa serve
 
-Gli embedding capiscono che "non riesco a entrare" riguarda il login, ma non trovano "ERR-4071". La ricerca per parole fa l'opposto. Usarne una sola significa scegliere quali domande sbagliare.
+Gli embedding capiscono che "non riesco a entrare" riguarda il login, ma non trovano "ERR-4071". La ricerca per parole chiave fa esattamente il contrario. Se ne usi una sola, stai scegliendo a quali domande rispondere male.
 
 ## Come funziona
 
-- **BM25** premia i termini rari presenti nel documento, con rendimenti decrescenti per le ripetizioni e una correzione per la lunghezza.
-- **Ricerca densa** confronta embedding e coglie parafrasi e sinonimi.
-- **Reciprocal Rank Fusion** unisce le classifiche: ogni documento riceve `1 / (60 + posizione)` da ciascuna lista. Chi è discreto in entrambe batte chi è primo in una e assente nell'altra.
-- **Reranker**: un modello che legge domanda e passaggio insieme e riordina i pochi candidati rimasti.
+- **BM25** premia i documenti che contengono i termini rari della domanda. Le ripetizioni contano sempre meno e c'è una correzione per la lunghezza del testo.
+- **La ricerca densa** confronta gli embedding e riconosce parafrasi e sinonimi.
+- **La Reciprocal Rank Fusion** unisce le classifiche: ogni documento riceve `1 / (60 + posizione)` da ciascuna lista. Un documento piazzato discretamente in entrambe supera quello che è primo in una e non compare nell'altra.
+- **Il reranker** è un modello che legge insieme domanda e passaggio, e riordina i pochi candidati rimasti.
 
-Lo schema è un imbuto: metodi veloci e larghi prima, lenti e precisi dopo.
+In pratica è un imbuto: prima i metodi veloci, che pescano largo, poi quelli lenti e precisi.
 
-## Costruiscilo
+## Scriviamo il codice
 
-BM25 e fusione da zero. Per la parte densa usiamo un piccolo dizionario di concetti al posto di un vero modello, così l'esempio gira senza download.
+Scriviamo da zero BM25 e la fusione dei risultati. Per la parte densa, al posto di un modello vero, usiamo un piccolo dizionario di concetti, così l'esempio gira senza scaricare nulla.
 
 ```python
 import math, re
@@ -71,9 +71,9 @@ for q in ["ERR-4071", "locked out, cannot enter"]:
     print(f"\n{q}\n  lexical : {lex[:3]}\n  dense   : {den[:3]}\n  fused   : {docs[rrf([lex, den])[0]]}")
 ```
 
-La prima domanda è invisibile alla ricerca densa, la seconda a BM25. La fusione le risolve entrambe.
+La prima domanda sfugge alla ricerca densa, la seconda a BM25. Unendo le due classifiche si risolvono entrambe.
 
-Eseguilo: `python learn.py run 15`. Sulla CPU di un portatile stampa (i tempi cambiano):
+Per eseguirlo: `python learn.py run 15`. Su un portatile, senza GPU, l'output è questo (i tempi possono cambiare):
 
 ```text
 ERR-4071
@@ -89,46 +89,46 @@ locked out, cannot enter
 
 ## In produzione
 
-Non serve un database nuovo per iniziare: PostgreSQL con `pgvector` e la ricerca full-text gestisce benissimo centinaia di migliaia di frammenti, con filtri e permessi in SQL. Aggiungi un reranker prima di cambiare modello di embedding: di solito è il miglioramento più grande a parità di sforzo.
+Per cominciare non serve un nuovo database: PostgreSQL con `pgvector` e la ricerca full-text regge tranquillamente centinaia di migliaia di chunk, con filtri e permessi scritti in SQL. Prima di cambiare modello di embedding aggiungi un reranker: di solito, a parità di lavoro, è quello che migliora di più i risultati.
 
-## Dove si rompe
+## Errori tipici
 
-- **Filtro applicato dopo la ricerca.** Chiedi 10 risultati, 9 non sono accessibili all'utente, ne resta uno.
-- **Tokenizzazione inglese su testo italiano.** Senza stemming adatto "rimborso" e "rimborsi" sono parole diverse.
-- **Indice approssimato mal configurato.** HNSW può perdere risultati: confronta ogni tanto con la ricerca esatta.
+- **Filtro applicato dopo la ricerca.** Chiedi 10 risultati, l'utente non è autorizzato a vederne 9 e gliene resta uno.
+- **Analyzer inglese su testo italiano.** Senza uno stemming adatto, "rimborso" e "rimborsi" sono due parole diverse.
+- **Indice approssimato configurato male.** HNSW può perdersi dei risultati: ogni tanto confrontalo con una ricerca esatta.
 
-## Esercizio: Fondi le classifiche, poi elimina i doppioni
+## Esercizio: Unire due classifiche ed eliminare i doppioni
 
-I punteggi di BM25 e della ricerca densa vivono su scale diverse, quindi si combinano le **posizioni**. Aggiungi i pesi, poi tieni solo i passaggi migliori per documento: cinque chunk dello stesso PDF non sono cinque fonti.
+I punteggi di BM25 e quelli della ricerca vettoriale sono su scale diverse, quindi si combinano le **posizioni** in classifica. Aggiungi i pesi, poi tieni solo i passaggi migliori di ogni documento: cinque chunk dello stesso PDF non sono cinque fonti.
 
-Completa [`exercise.py`](exercise.py), poi esegui dalla cartella principale del repository:
+Completa [`exercise.py`](exercise.py), poi lancia questo comando dalla cartella principale della repo:
 
 ```bash
 python learn.py check 15
 ```
 
-Sei bloccato? Leggi [`test_exercise.py`](test_exercise.py): mostra cosa deve fare ogni funzione. Quando hai finito, confronta con [`solution.py`](solution.py).
+Se ti blocchi, leggi [`test_exercise.py`](test_exercise.py): dai test si capisce che cosa deve fare ogni funzione. Quando hai finito, confronta il tuo codice con [`solution.py`](solution.py).
 
-## Prova tu
+## Tocca a te
 
-Sul corpus della lezione precedente confronta quattro varianti: BM25, densa, ibrida, ibrida con reranker. **È fatto quando** hai recall a 5 e latenza di ciascuna e tre esempi di domande risolte solo dall'ibrida.
+Sul corpus della lezione precedente confronta quattro varianti: BM25, densa, ibrida e ibrida con reranker. **Hai finito quando** hai recall@5 e latenza di ognuna, più tre esempi di domande a cui risponde bene solo l'ibrida.
 
-## Controlla di aver capito
+## Mettiti alla prova
 
-**1. Perché la fusione usa le posizioni e non i punteggi?**
+**1. Perché per unire i risultati si usano le posizioni e non i punteggi?**
 
-- **A.** Perché BM25 e coseno hanno scale non confrontabili
+- **A.** Perché BM25 e coseno hanno scale che non si possono confrontare
 - **B.** Perché è più preciso
 - **C.** Perché i punteggi non sono disponibili
 
 <details>
 <summary>Risposta</summary>
 
-**A.** Un 12,4 di BM25 e uno 0,71 di coseno non si possono sommare; una posizione sì.
+**A.** Non ha senso sommare un 12,4 di BM25 a uno 0,71 di coseno, mentre le posizioni si possono combinare.
 
 </details>
 
-**2. Dove va messo un cross-encoder?**
+**2. Dove conviene usare un cross-encoder?**
 
 - **A.** Su tutto l'indice
 - **B.** Al posto degli embedding
@@ -137,7 +137,7 @@ Sul corpus della lezione precedente confronta quattro varianti: BM25, densa, ibr
 <details>
 <summary>Risposta</summary>
 
-**C.** Legge domanda e documento insieme: è accurato ma troppo lento per milioni di testi.
+**C.** Legge la domanda e il documento insieme: è accurato, ma troppo lento per milioni di testi.
 
 </details>
 
@@ -148,4 +148,4 @@ Sul corpus della lezione precedente confronta quattro varianti: BM25, densa, ibr
 
 ---
 
-[← 14. Spezzare i documenti senza spezzare il senso](../14-chunking/README.it.md) &nbsp;·&nbsp; [16. RAG con citazioni e il coraggio di dire 'non lo so' →](../16-rag-pipeline/README.it.md)
+[← 14. Chunking: dividere i documenti senza perdere il senso](../14-chunking/README.it.md) &nbsp;·&nbsp; [16. Un RAG che cita le fonti e sa dire "non lo so" →](../16-rag-pipeline/README.it.md)

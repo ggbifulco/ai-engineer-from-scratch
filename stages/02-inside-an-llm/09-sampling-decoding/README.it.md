@@ -1,28 +1,28 @@
-[AI Engineer from scratch](../../../README.it.md) / [Dentro un LLM](../README.it.md)
+[AI Engineer from scratch](../../../README.it.md) / [Come funziona un LLM](../README.it.md)
 
-# Dalla distribuzione alla frase
+# Dalle probabilità al testo: sampling e decoding
 
-Temperatura, top-p e min-p: le manopole che decidono tra monotono e delirante.
+Temperatura, top-p e min-p: i parametri che decidono se il testo sarà monotono o delirante.
 
 [English](README.md) · Italiano &nbsp;|&nbsp; 50 min &nbsp;|&nbsp; [Codice](lesson.py) &nbsp;|&nbsp; [Apri in Colab](https://colab.research.google.com/github/ggbifulco/ai-engineer-from-scratch/blob/main/stages/02-inside-an-llm/09-sampling-decoding/lesson.ipynb) &nbsp;|&nbsp; [Leggila sul sito](https://futureintelligence.space/academy/paths/ai-engineer/sampling-decoding)
 
-## Perché ti serve
+## A cosa serve
 
-Il modello produce probabilità. Sei tu a decidere come trasformarle in testo, e la stessa rete può sembrare un contabile o un poeta. Copiare `temperature=0.7` da un esempio è una scelta anche quella, solo che non è tua.
+Il modello produce solo probabilità: come trasformarle in testo lo decidi tu, e la stessa rete può sembrare un contabile o un poeta. Anche copiare `temperature=0.7` da un esempio è una scelta, solo che l'ha fatta qualcun altro al posto tuo.
 
 ## Come funziona
 
-- **Greedy**: prendi sempre il più probabile. Ripetibile, ma su testi lunghi tende a girare in tondo.
-- **Temperatura**: dividi i logit per *T*. Sotto 1 la distribuzione si concentra, sopra 1 si appiattisce.
-- **Top-k**: tieni solo i *k* migliori. Semplice, ma *k* è fisso anche quando non dovrebbe.
-- **Top-p**: tieni il gruppo più piccolo che copre una quota *p* di probabilità.
-- **Min-p**: tieni i token la cui probabilità supera una frazione di quella del migliore. Regge meglio alle temperature alte.
+- **Greedy**: prende sempre il token più probabile. Il risultato è ripetibile, ma nei testi lunghi il modello tende a ripetersi.
+- **Temperatura**: divide i logit per *T*. Sotto 1 la distribuzione si concentra sui token più probabili, sopra 1 si appiattisce.
+- **Top-k**: tiene solo i *k* token migliori. È semplice, ma *k* resta fisso anche quando non dovrebbe.
+- **Top-p**: tiene il gruppo più piccolo di token che copre una quota *p* della probabilità.
+- **Min-p**: tiene i token la cui probabilità supera una certa frazione di quella del migliore. Si comporta meglio con temperature alte.
 
-L'ordine conta: di solito prima la temperatura, poi il taglio, poi si rinormalizza e si estrae.
+Conta anche l'ordine: di solito si applica prima la temperatura, poi il taglio, infine si rinormalizza e si estrae il token.
 
-## Costruiscilo
+## Scriviamo il codice
 
-Un campionatore completo, provato su una distribuzione sicura e una incerta per vedere come si adatta il numero di candidati.
+Scriviamo un sampler completo e lo proviamo su due distribuzioni, una molto netta e una incerta, per vedere come cambia il numero di candidati.
 
 ```python
 import numpy as np
@@ -58,7 +58,7 @@ for t in (0.3, 1.0, 2.0):
     print(f"T={t}: best token chosen {np.mean(np.array(draws) == 0):.0%} of the time")
 ```
 
-Eseguilo: `python learn.py run 9`. Sulla CPU di un portatile stampa (i tempi cambiano):
+Per eseguirlo: `python learn.py run 9`. Su un portatile, senza GPU, l'output è questo (i tempi possono cambiare):
 
 ```text
 sure    surviving tokens {'top_k=3': 3, 'top_p=.9': 1, 'min_p=.2': 1}
@@ -70,55 +70,55 @@ T=2.0: best token chosen 58% of the time
 
 ## In produzione
 
-Punto di partenza: temperatura 0 per estrazione e classificazione, valori medi per la conversazione, più alti solo per generare idee da filtrare dopo. Cambia una manopola per volta: temperatura e top-p insieme si pestano i piedi. Alcuni modelli recenti di ragionamento limitano o ignorano questi parametri: controlla la documentazione del tuo.
+Come punto di partenza usa temperatura 0 per estrazione e classificazione, valori medi per la conversazione e valori più alti solo quando vuoi generare idee da filtrare dopo. Modifica un parametro alla volta, perché temperatura e top-p insieme si disturbano a vicenda. Alcuni modelli di reasoning recenti limitano o ignorano questi parametri, quindi controlla la documentazione di quello che usi.
 
-## Dove si rompe
+## Errori tipici
 
-- **Temperatura 0 non garantisce identità.** Batch diversi e aritmetica in virgola mobile possono cambiare un token, e da lì tutto il resto.
-- **Usare la temperatura contro le allucinazioni.** Un modello che non sa la risposta sbaglia con più sicurezza, non di meno.
-- **Penalità di ripetizione su JSON o codice.** Puniscono parentesi e virgolette, che devono ripetersi.
+- **Temperatura 0 non vuol dire output identico.** Basta un batch diverso o un arrotondamento in virgola mobile per cambiare un token, e da lì cambia tutto il resto.
+- **Abbassare la temperatura per eliminare le allucinazioni.** Se il modello non sa la risposta, sbaglia lo stesso, solo con più sicurezza.
+- **Repetition penalty su JSON o codice.** Penalizza parentesi e virgolette, che invece devono ripetersi.
 
-## Esercizio: Penalità di ripetizione e beam search
+## Esercizio: Repetition penalty e beam search
 
-La decodifica greedy resta incastrata nei cicli e perde frasi migliori che iniziano con una parola appena peggiore. Risolvi il primo problema con una penalità di ripetizione, il secondo con la beam search. Attenzione al segno: dividere un logit negativo lo rende **più** probabile.
+Il greedy decoding resta bloccato nelle ripetizioni e si perde frasi migliori che iniziano con una parola un po' meno probabile. Risolvi il primo problema con una repetition penalty e il secondo con la beam search. Attenzione al segno: se dividi un logit negativo, lo rendi **più** probabile.
 
-Completa [`exercise.py`](exercise.py), poi esegui dalla cartella principale del repository:
+Completa [`exercise.py`](exercise.py), poi lancia questo comando dalla cartella principale della repo:
 
 ```bash
 python learn.py check 9
 ```
 
-Sei bloccato? Leggi [`test_exercise.py`](test_exercise.py): mostra cosa deve fare ogni funzione. Quando hai finito, confronta con [`solution.py`](solution.py).
+Se ti blocchi, leggi [`test_exercise.py`](test_exercise.py): dai test si capisce che cosa deve fare ogni funzione. Quando hai finito, confronta il tuo codice con [`solution.py`](solution.py).
 
-## Prova tu
+## Tocca a te
 
-Collega il campionatore al tuo mini GPT, o a un modello open. Genera 20 testi per ciascuna di quattro configurazioni. **È fatto quando** misuri ripetizioni e varietà (frazione di trigrammi unici) e scegli una configurazione motivandola con quei numeri.
+Collega il sampler al tuo mini GPT oppure a un modello open e genera 20 testi per ognuna di quattro configurazioni. **Hai finito quando** hai misurato ripetizioni e varietà (la percentuale di trigrammi unici) e sai motivare con quei numeri la configurazione che hai scelto.
 
-## Controlla di aver capito
+## Mettiti alla prova
 
 **1. Devi estrarre la data da una fattura. Che impostazione scegli?**
 
 - **A.** Temperatura 1,2
-- **B.** Temperatura bassa o decodifica greedy
+- **B.** Temperatura bassa o decoding greedy
 - **C.** Top-p 0,99 e temperatura 1
 
 <details>
 <summary>Risposta</summary>
 
-**B.** C'è una sola risposta giusta: la varietà è solo rumore.
+**B.** La risposta giusta è una sola, quindi la varietà sarebbe solo rumore.
 
 </details>
 
-**2. Top-p con p = 0,9 conserva…**
+**2. Con p = 0,9, il top-p conserva…**
 
 - **A.** i 9 token migliori
-- **B.** i token con probabilità sopra 0,9
-- **C.** il gruppo minimo di token che copre il 90% della probabilità
+- **B.** i token con probabilità superiore a 0,9
+- **C.** il gruppo più piccolo di token che copre il 90% della probabilità
 
 <details>
 <summary>Risposta</summary>
 
-**C.** Il numero di candidati si adatta: pochi quando il modello è sicuro, molti quando esita.
+**C.** Il numero di candidati si adatta: pochi quando il modello è sicuro, tanti quando è incerto.
 
 </details>
 
@@ -129,4 +129,4 @@ Collega il campionatore al tuo mini GPT, o a un modello open. Genera 20 testi pe
 
 ---
 
-[← 8. Addestra un piccolo GPT](../08-mini-gpt/README.it.md) &nbsp;·&nbsp; [10. Il prompt come contratto →](../../03-steering-the-model/10-prompt-contracts/README.it.md)
+[← 8. Addestra un piccolo GPT](../08-mini-gpt/README.it.md) &nbsp;·&nbsp; [10. Il prompt come un contratto →](../../03-steering-the-model/10-prompt-contracts/README.it.md)

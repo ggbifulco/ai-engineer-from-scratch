@@ -1,24 +1,24 @@
-[AI Engineer from scratch](../../../README.it.md) / [Produzione](../README.it.md)
+[AI Engineer from scratch](../../../README.it.md) / [In produzione](../README.it.md)
 
 # Servire un LLM open
 
-Batching continuo, KV cache e dimensionamento: quanti utenti regge una GPU.
+Continuous batching, KV cache e dimensionamento: quanti utenti regge una GPU.
 
 [English](README.md) · Italiano &nbsp;|&nbsp; 75 min &nbsp;|&nbsp; [Codice](lesson.py) &nbsp;|&nbsp; [Apri in Colab](https://colab.research.google.com/github/ggbifulco/ai-engineer-from-scratch/blob/main/stages/06-production/26-llm-serving/lesson.ipynb) &nbsp;|&nbsp; [Leggila sul sito](https://futureintelligence.space/academy/paths/ai-engineer/llm-serving)
 
-## Perché ti serve
+## A cosa serve
 
-Ospitare un modello in proprio ha senso per riservatezza, volumi alti e costanti, o un modello adattato. Non ha senso per risparmiare con poco traffico: una GPU accesa costa anche di notte. Prima di decidere servono due conti: quanta memoria e quanti token al secondo.
+Ospitare un modello in proprio ha senso se hai esigenze di riservatezza, volumi alti e costanti oppure un modello con il tuo fine-tuning. Non ha senso per risparmiare con poco traffico, perché una GPU accesa costa anche di notte. Prima di decidere bisogna fare due conti: quanta memoria serve e quanti token al secondo.
 
 ## Come funziona
 
-La generazione ha due fasi. Il **prefill** legge il prompt tutto insieme ed è limitato dal calcolo. Il **decode** produce un token alla volta ed è limitato dalla banda di memoria. Per questo si usano due metriche: tempo al primo token e tempo tra un token e l'altro.
+La generazione ha due fasi. Il **prefill** legge tutto il prompt in una volta ed è limitato dalla potenza di calcolo. Il **decode** produce un token alla volta ed è limitato dalla banda di memoria. Per questo si usano due metriche: il time to first token e il tempo tra un token e il successivo.
 
-La memoria si divide tra pesi e KV cache. Per ogni token la cache occupa `2 × layer × teste_kv × dimensione_testa × byte`. I server moderni la gestiscono a pagine, riutilizzano i prefissi comuni e fanno **batching continuo**: a ogni passo le richieste finite escono e altre entrano.
+La memoria si divide tra pesi e KV cache. Per ogni token la cache occupa `2 × layer × kv_heads × head_dim × byte`. I server moderni la gestiscono a pagine, riutilizzano i prefissi in comune e usano il **continuous batching**: a ogni step le richieste finite escono e ne entrano di nuove.
 
-## Costruiscilo
+## Scriviamo il codice
 
-Prima il conto della memoria, poi una simulazione che confronta batching statico e continuo.
+Prima calcoliamo la memoria, poi confrontiamo con una simulazione il batching statico e quello continuo.
 
 ```python
 import random
@@ -55,7 +55,7 @@ for name, f in {"static": static, "continuous": continuous}.items():
     print(f"{name:10s} {steps:5d} steps, slots busy {use:.0%}")
 ```
 
-Eseguilo: `python learn.py run 26`. Sulla CPU di un portatile stampa (i tempi cambiano):
+Per eseguirlo: `python learn.py run 26`. Su un portatile, senza GPU, l'output è questo (i tempi possono cambiare):
 
 ```text
 16-bit weights 16.0 GB, KV per request 0.52 GB -> about 10 concurrent requests
@@ -66,39 +66,39 @@ continuous  1720 steps, slots busy 90%
 
 ## In produzione
 
-Il percorso tipico è vLLM o un server equivalente, che espone un'API compatibile con quella di OpenAI e metriche Prometheus su `/metrics`:
+La scelta più comune è vLLM o un server equivalente, che espone un'API compatibile con quella di OpenAI e le metriche Prometheus su `/metrics`:
 
 ```bash
 vllm serve <model-id> --max-model-len 8192
 ```
 
-Fai prove di carico con lunghezze **realistiche** e aumenta le richieste finché il tempo al primo token supera il tuo obiettivo: quello è il limite pratico. Limita la lunghezza massima, imposta una coda con rifiuto esplicito e tieni un fornitore di riserva. Prima di pubblicare controlla la licenza del modello.
+Fai i load test con lunghezze **realistiche** e aumenta le richieste finché il time to first token supera il tuo obiettivo: quello è il limite pratico. Metti un tetto alla lunghezza massima, usa una coda che rifiuti le richieste in eccesso in modo esplicito e tieni un provider di riserva. Prima di andare in produzione controlla la licenza del modello.
 
-## Dove si rompe
+## Errori tipici
 
-- **Provare con prompt da dieci parole.** In produzione sono da tremila e la capacità crolla.
-- **Autoscaling sull'uso della GPU.** Sembra piena anche quando non lo è. Usa lunghezza della coda e latenza.
-- **Avvio a freddo.** Caricare decine di gigabyte richiede minuti: tieni almeno una replica calda.
+- **Fare i test con prompt di dieci parole.** In produzione ne hanno tremila e la capacità crolla.
+- **Autoscaling basato sull'utilizzo della GPU.** Sembra piena anche quando non lo è. Usa la lunghezza della coda e la latenza.
+- **Cold start.** Per caricare decine di gigabyte ci vogliono minuti: tieni sempre almeno una replica attiva.
 
-## Esercizio: La cache dei prefissi
+## Esercizio: La prefix cache
 
-Mille richieste con lo stesso prompt di sistema non dovrebbero ricalcolarlo mille volte. Implementa la cache dei prefissi a blocchi usata dai server di inferenza: un blocco si può riusare solo se è identico anche tutto ciò che lo **precede**.
+Se mille richieste hanno lo stesso system prompt, non ha senso ricalcolarlo mille volte. Implementa la prefix cache a blocchi usata dai server di inferenza: un blocco si può riutilizzare solo se è identico anche tutto quello che lo **precede**.
 
-Completa [`exercise.py`](exercise.py), poi esegui dalla cartella principale del repository:
+Completa [`exercise.py`](exercise.py), poi lancia questo comando dalla cartella principale della repo:
 
 ```bash
 python learn.py check 26
 ```
 
-Sei bloccato? Leggi [`test_exercise.py`](test_exercise.py): mostra cosa deve fare ogni funzione. Quando hai finito, confronta con [`solution.py`](solution.py).
+Se ti blocchi, leggi [`test_exercise.py`](test_exercise.py): dai test si capisce che cosa deve fare ogni funzione. Quando hai finito, confronta il tuo codice con [`solution.py`](solution.py).
 
-## Prova tu
+## Tocca a te
 
-Servi un modello open piccolo, anche su GPU a noleggio per un'ora, e fai una prova di carico. **È fatto quando** hai il grafico latenza contro richieste al secondo e il costo per milione di token confrontato con un'API.
+Metti in piedi un piccolo modello open, anche su una GPU noleggiata per un'ora, e fai un load test. **Hai finito quando** hai il grafico della latenza al variare delle richieste al secondo e il costo per milione di token, confrontato con quello di un'API.
 
-## Controlla di aver capito
+## Mettiti alla prova
 
-**1. Cosa limita di solito il numero di richieste contemporanee?**
+**1. Che cosa limita di solito il numero di richieste contemporanee?**
 
 - **A.** La memoria per la KV cache
 - **B.** La dimensione del vocabolario
@@ -107,20 +107,20 @@ Servi un modello open piccolo, anche su GPU a noleggio per un'ora, e fai una pro
 <details>
 <summary>Risposta</summary>
 
-**A.** Ogni richiesta attiva occupa spazio proporzionale ai suoi token.
+**A.** Ogni richiesta attiva occupa memoria in proporzione ai suoi token.
 
 </details>
 
-**2. Vantaggio principale del batching continuo?**
+**2. Qual è il vantaggio principale del continuous batching?**
 
 - **A.** Risposte più accurate
-- **B.** Un posto libero viene riempito subito, senza aspettare il batch intero
-- **C.** Meno memoria per richiesta
+- **B.** Appena si libera un posto entra una nuova richiesta, senza aspettare che finisca tutto il batch
+- **C.** Meno memoria per ogni richiesta
 
 <details>
 <summary>Risposta</summary>
 
-**B.** Le risposte hanno lunghezze molto diverse: aspettare la più lunga lascia la GPU inattiva.
+**B.** Le risposte hanno lunghezze molto diverse: se aspetti la più lunga, la GPU resta ferma.
 
 </details>
 
@@ -131,4 +131,4 @@ Servi un modello open piccolo, anche su GPU a noleggio per un'ora, e fai una pro
 
 ---
 
-[← 25. Quantizzazione: gli stessi pesi in meno bit](../25-quantization/README.it.md) &nbsp;·&nbsp; [27. Osservare un sistema LLM in produzione →](../27-llm-observability/README.it.md)
+[← 25. Quantizzazione: gli stessi pesi in meno bit](../25-quantization/README.it.md) &nbsp;·&nbsp; [27. Monitorare un sistema LLM in produzione →](../27-llm-observability/README.it.md)
